@@ -38,3 +38,7 @@ Solidity 0.8.30, via-IR, `evm_version = prague`. Foundry 1.x.
 | Facets | upgraded to this code on 16 Dec 2026; addresses in `deployments/sepolia.json` |
 
 Check it against this checkout: `cd contracts && forge build && cd .. && scripts/mainnet/verify-deployment.sh deployments/sepolia.json`.
+
+## Report a vulnerability
+
+Privately, never in a public Issue: see [SECURITY.md](SECURITY.md).
