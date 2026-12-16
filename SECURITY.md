@@ -4,10 +4,8 @@
 
 ## How to report
 
-Use either:
-
-- GitHub: this repository's **Security** tab → **Report a vulnerability** (private to the Telegraph team), or
-- email **info@telegraphprotocol.com** with the subject `[SECURITY] Telegraph contracts vulnerability report`.
+Email **info@telegraphprotocol.com** with the subject `[SECURITY] Telegraph contracts vulnerability report`.
+If this repository's **Security** tab offers **Report a vulnerability**, you may use that instead.
 
 Include:
 
