@@ -1,0 +1,41 @@
+[profile.default]
+src = 'evm'
+out = 'out'
+libs = ['lib']
+test = 'tests'
+solc = '0.8.30'
+evm_version = 'prague'
+optimizer = true
+optimizer_runs = 2000            # 2k resolves via-IR stack-too-deep
+via_ir = true
+# ir_minimum = true
+auto_detect_solc = true
+fs_permissions = [
+    { access = "read-write", path = "./" },
+    # Shared Go<->Solidity BLS test vectors (pkg/crypto/bls/testvectors),
+    # read-only, scoped to that directory, not a blanket repo-wide grant.
+    { access = "read", path = "../pkg/crypto/bls/testvectors" },
+    # Same pattern for the epoch block hash chain: the vectors live with the Go
+    # package that also reads them. See contracts/tests/EpochBlockHash.t.sol.
+    { access = "read", path = "../pkg/consensus/selection/testvectors" },
+    # Protocol_State_Root and entitlement leaves, shared with pkg/flywheel.
+    # See contracts/tests/FlywheelVectors.t.sol.
+    { access = "read", path = "../pkg/flywheel/testvectors" },
+    # Ledger leaf/node/header hashes, trees and proofs, shared with pkg/ledger.
+    { access = "read", path = "../pkg/ledger/testvectors" },
+]
+fuzz = { runs = 256 }
+invariant = { runs = 256 }
+# DiamondABI is 333 B smaller at 200 runs, so it deploys under the per-tx gas cap; nothing may import it.
+additional_compiler_profiles = [{ name = "abi-stub", optimizer_runs = 200 }]
+compilation_restrictions = [{ paths = "evm/facets/core/DiamondABI.sol", optimizer_runs = 200 }]
+
+# Remappings for contract imports
+remappings = [
+    "forge-std/=lib/forge-std/src/",
+    "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+]
+
+[profile.ci]
+fuzz = { runs = 10000 }
+invariant = { runs = 10000 }

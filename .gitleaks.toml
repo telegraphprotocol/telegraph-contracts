@@ -1,0 +1,56 @@
+# Secret scanning (MN-119): scripts/mainnet/secret-scan.sh and CI.
+# Known findings already in history are listed by fingerprint in .gitleaksignore
+# (no secret values in it); those keys must be rotated, not just ignored.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "vendored libraries and forge broadcast output"
+paths = ['''^contracts/lib/''', '''^broadcast/''']
+
+[[allowlists]]
+description = "the x402 library's embedded paywall page ships Coinbase's public Amplitude analytics key (seen in the node binary)"
+regexTarget = "match"
+regexes = ['''amplitudeApiKey''']
+
+[[allowlists]]
+description = "the ten public anvil/hardhat dev keys, two public go-ethereum test keys, and bare EVM addresses (public, not keys)"
+regexTarget = "secret"
+regexes = [
+  '''(?i)ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80''',
+  '''(?i)59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d''',
+  '''(?i)5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a''',
+  '''(?i)7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6''',
+  '''(?i)47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a''',
+  '''(?i)8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba''',
+  '''(?i)92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e''',
+  '''(?i)4bbbf85ce3377467afe5d46f804f221813b2bb87f24d81f60f1fcdbf7cbf4356''',
+  '''(?i)dbda1821b80551c9d65939329250298aa3472ba22feea921c0cf5d620ea67b97''',
+  '''(?i)2a871d0798f97d79848a013d4936a73bf4cc922c825d33c1cf7073dff6d409c6''',
+  '''(?i)4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318''',
+  '''(?i)8da4ef21b864d2cc526dbdb2a120bd2874c36c9d0a1fb7f8c63d7f7a8b41de8f''',
+  '''^["']?0x[0-9a-fA-F]{40}["']?$''',
+]
+
+# The default rules miss a key inside an RPC URL (Talha 11-04 #9).
+[[rules]]
+id = "rpc-url-api-key"
+description = "API key in an Alchemy or Infura RPC URL"
+regex = '''(?i)(?:alchemy\.com/v2|alchemyapi\.io/v2|infura\.io/(?:ws/)?v3)/([a-z0-9_-]{16,})'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["alchemy.com/v2", "alchemyapi.io/v2", "infura.io"]
+[[rules.allowlists]]
+description = "placeholders, not keys"
+regexTarget = "secret"
+regexes = ['''(?i)(your|example|placeholder|api[-_]?key)''']
+
+# A private key as a script's fallback value: `${PRIVATE_KEY:-0x…}`, env.get("PRIVATE_KEY", "0x…").
+[[rules]]
+id = "private-key-default"
+description = "Private key used as a default value"
+regex = '''(?i)(?:private[_-]?key|deployer_?key|\bpk)\b[^\n]{0,14}\b(0x[0-9a-f]{64}|[0-9a-f]{64})\b'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["private", "deployer", "pk"]

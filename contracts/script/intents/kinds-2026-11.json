@@ -1,0 +1,576 @@
+{
+ "_comment": "Intent kinds decided 2026-11-02 (44 deterministic, 18 hybrid, 72 judgment). ApplyIntentKinds sets each listed intent's own kind (setIntentKinds), then adds each listed spec with the intent's on-chain description. Intents with no spec here switch kind and wait for one. ROUTE_ETA_GENERAL and WEATHER_FORECAST_GENERAL were taken out on 2026-11-03: they are predictions, so judgment (kinds-2026-11-03.json); with them here, rerunning this file alone would make them deterministic again. CODE_PATCH_VERIFY_GENERAL was taken out on 2026-11-04: judgment (kinds-2026-11-04.json).",
+ "kinds": [
+  {
+   "intent": "AIR_QUALITY_INDEX_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "API_HEALTH_CHECK_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "ASSET_RESERVE_ATTESTATION_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "CORPORATE_REGISTRY_LOOKUP_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "CROSS_CHAIN_STATE_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "CRYPTO_TRANSFER_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "CRYPTO_YIELD_RATE_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "CVE_LOOKUP_CVSS",
+   "kind": 1,
+   "was": 2
+  },
+  {
+   "intent": "DNS_RECORD_LOOKUP_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "FINANCIAL_DATA_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "GAME_RESULT_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "GAS_PRICE_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "GRID_POWER_PRICE_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "IP_GEOLOCATION_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "LIVE_SHELF_PRICE_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "LOAN_INTEREST_RATE_QUOTE_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "MACRO_ECONOMIC_INDICATOR_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "MINING_HASHPRICE_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "ONCHAIN_METRIC_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "ONCHAIN_TX_LOOKUP_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "PACKAGE_STATUS_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "PAYMENT_METHOD_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "PORT_SCAN_AUDIT_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "REGULATORY_FILING_MONITOR_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "SERVER_UPTIME_MONITOR_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "SKU_IN_STOCK_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "SPORTS_SCORE_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "TRAVEL_DISRUPTION_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "TVL_LOOKUP_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "VALIDATOR_PERFORMANCE_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "VESSEL_TELEMETRY_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "WALLET_BALANCE_CHECK_GENERAL",
+   "kind": 1,
+   "was": 3
+  }
+ ],
+ "intents": [
+  {
+   "intent": "ASSET_RESERVE_ATTESTATION_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 150,
+    "scale": 1,
+    "truthParams": "{}",
+    "questionKeys": [
+     "WBTC"
+    ],
+    "questionTemplate": "What is the attested reserve for {key} at its pinned block?",
+    "label": "ASSET_RESERVE_ATTESTATION custodied reserve balance",
+    "responseFormat": "{\"fields\":[{\"name\":\"attested_reserve\",\"description\":\"Attested reserve of {key} at its pinned block, in micro-units of the underlying asset (1 whole unit = 1000000)\",\"type\":\"number\",\"unit\":\"micro-units of the underlying asset\",\"range\":[1,1e+18],\"unit_aliases\":{\"whole units of the underlying asset\":1000000},\"user_description\":\"Attested reserve that answers this request, in micro-units of the underlying asset (1 whole unit = 1000000): {query}\",\"scored\":true,\"decimals\":0},{\"name\":\"asset\",\"description\":\"The tokenized asset the reserve backs\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"block\",\"description\":\"The block or round the attestation is for\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"source\",\"description\":\"The attestation source (proof-of-reserve feed or auditor)\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"asset\",\"description\":\"The tokenized asset: its symbol or contract address\",\"type\":\"string\"}]}"
+   }
+  },
+  {
+   "intent": "CORPORATE_REGISTRY_LOOKUP_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "Apple Inc. (LEI HWUPKR0MPOU8FGXBT394)",
+     "APL (UK) LIMITED (LEI 984500D5944FF98FC588)"
+    ],
+    "questionTemplate": "Is the legal entity {key} active in its official register?",
+    "label": "CORPORATE_REGISTRY_LOOKUP entity active",
+    "responseFormat": "{\"fields\":[{\"name\":\"legal_name\",\"description\":\"Registered legal name\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"registration_id\",\"description\":\"Registry identifier (LEI, company number, org number)\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"active\",\"description\":\"Whether the company is active / in good standing\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"active\",\"1\"],\"false_when\":[\"false\",\"no\",\"0\",\"inactive\",\"dissolved\",\"struck off\",\"closed\"],\"scored\":true},{\"name\":\"jurisdiction\",\"description\":\"Jurisdiction of registration\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"registered_address\",\"description\":\"Registered address\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"incorporated\",\"description\":\"Date of incorporation or registration\",\"type\":\"date\",\"off_chain\":true}],\"inputs\":[{\"name\":\"company\",\"description\":\"Company name or registry identifier\",\"type\":\"string\"},{\"name\":\"jurisdiction\",\"description\":\"Country or jurisdiction of registration\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "CRYPTO_YIELD_RATE_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 1500,
+    "scale": 1,
+    "questionKeys": [
+     "USDC on Aave V3 on Ethereum",
+     "USDC on Compound V3 on Ethereum"
+    ],
+    "questionTemplate": "What is the current supply APY for {key}, in basis points?",
+    "label": "CRYPTO_YIELD_RATE supply APY",
+    "responseFormat": "{\"fields\":[{\"name\":\"supply_apy\",\"description\":\"Current supply APY of the {project} {symbol} pool on {chain}, in basis points (1% = 100 bps)\",\"type\":\"number\",\"unit\":\"basis points\",\"unit_aliases\":{\"percent (1% = 100 bps; multiply by 100 for basis points)\":100},\"range\":[0,100000],\"scored\":true,\"decimals\":6}],\"vars\":{\"aave-v3-usdc-eth\":{\"project\":\"aave-v3\",\"symbol\":\"USDC\",\"chain\":\"Ethereum\"},\"compound-v3-usdc-eth\":{\"project\":\"compound-v3\",\"symbol\":\"USDC\",\"chain\":\"Ethereum\"}},\"inputs\":[{\"name\":\"project\",\"description\":\"Lending protocol, e.g. aave-v3\",\"type\":\"string\"},{\"name\":\"symbol\",\"description\":\"Asset of the pool, e.g. USDC\",\"type\":\"string\"},{\"name\":\"chain\",\"description\":\"Chain of the pool, e.g. Ethereum\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "CVE_LOOKUP_CVSS",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 300,
+    "scale": 10,
+    "questionKeys": [
+     "CVE-2021-44228",
+     "CVE-2024-3094",
+     "CVE-2014-0160",
+     "CVE-2017-0144"
+    ],
+    "questionTemplate": "What is the CVSS v3 base score of {key}?",
+    "label": "CVE_LOOKUP_CVSS base score",
+    "responseFormat": "{\"fields\":[{\"name\":\"cve_id\",\"description\":\"The CVE identifier\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"cvss_score\",\"description\":\"CVSS base score, 0.0 to 10.0\",\"type\":\"number\",\"unit\":\"CVSS score (0-10)\",\"range\":[0,10],\"scored\":true,\"decimals\":6},{\"name\":\"severity\",\"description\":\"Severity rating\",\"type\":\"enum\",\"allowed\":[\"NONE\",\"LOW\",\"MEDIUM\",\"HIGH\",\"CRITICAL\"],\"processed\":true},{\"name\":\"description\",\"description\":\"Short description of the vulnerability\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"published\",\"description\":\"Date the CVE was published\",\"type\":\"date\",\"off_chain\":true},{\"name\":\"references\",\"description\":\"Reference URLs for the vulnerability\",\"type\":\"list\",\"off_chain\":true}],\"inputs\":[{\"name\":\"cve_id\",\"description\":\"CVE identifier, e.g. CVE-2024-3094\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "DNS_RECORD_LOOKUP_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "google.com MX",
+     "cloudflare.com AAAA",
+     "github.com AAAA",
+     "example.invalid A"
+    ],
+    "questionTemplate": "Does the domain and record type {key} have a record in public DNS?",
+    "label": "DNS_RECORD_LOOKUP record exists",
+    "responseFormat": "{\"fields\":[{\"name\":\"has_record\",\"description\":\"Whether the DNS {type} lookup for {name} returned at least one record: 1 or true means yes, 0 or false means no\",\"type\":\"bool\",\"true_when\":[\"1\",\"true\",\"yes\"],\"false_when\":[\"false\",\"no\",\"0\"],\"scored\":true}],\"inputs\":[{\"name\":\"name\",\"description\":\"Domain name\",\"type\":\"string\"},{\"name\":\"record_type\",\"description\":\"DNS record type\",\"type\":\"enum\",\"allowed\":[\"A\",\"AAAA\",\"CNAME\",\"MX\",\"NS\",\"TXT\",\"SOA\",\"CAA\",\"SRV\",\"PTR\"]}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "FINANCIAL_DATA_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 200,
+    "scale": 1,
+    "questionKeys": [
+     "Bitcoin",
+     "Ethereum"
+    ],
+    "questionTemplate": "What is the current market capitalisation of {key}, in US dollars?",
+    "label": "FINANCIAL_DATA market capitalisation",
+    "responseFormat": "{\"fields\":[{\"name\":\"asset\",\"description\":\"The company, token or market the figures are for\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"market_cap_usd\",\"description\":\"Market capitalisation in US dollars\",\"type\":\"number\",\"unit\":\"USD\",\"range\":[0,1000000000000000.0],\"scored\":true,\"decimals\":6},{\"name\":\"volume_24h_usd\",\"description\":\"Trading volume over the last 24 hours in US dollars\",\"type\":\"number\",\"unit\":\"USD\",\"range\":[0,1000000000000000.0],\"decimals\":6,\"off_chain\":true},{\"name\":\"metrics\",\"description\":\"The other financial figures the answer reports (ratios, revenue, growth), as written\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"as_of\",\"description\":\"Timestamp or date the figures are for\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"asset\",\"description\":\"Company, token or market\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "GAME_RESULT_GENERAL",
+   "spec": {
+    "comparatorCode": 1,
+    "toleranceBps": 1,
+    "scale": 1,
+    "questionKeys": [
+     "NBA Finals 2024 Game 5, Dallas Mavericks at Boston Celtics (17 June 2024)",
+     "NBA Finals 2023 Game 5, Miami Heat at Denver Nuggets (12 June 2023)"
+    ],
+    "questionTemplate": "What was the home team's final score in {key}?",
+    "label": "GAME_RESULT home final score",
+    "responseFormat": "{\"fields\":[{\"name\":\"winner\",\"description\":\"Name of the winning team or competitor\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"home_team\",\"description\":\"Home team name\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"away_team\",\"description\":\"Away team name\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"home_score\",\"description\":\"Home team's final score\",\"type\":\"number\",\"unit\":\"points\",\"range\":[0,1000],\"scored\":true,\"decimals\":0},{\"name\":\"away_score\",\"description\":\"Away team's final score\",\"type\":\"number\",\"unit\":\"points\",\"range\":[0,1000],\"decimals\":0},{\"name\":\"date\",\"description\":\"Date the game was played\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"game\",\"description\":\"The finished game: teams or competitors, and date\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "GAS_PRICE_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 2500,
+    "scale": 1000000,
+    "questionKeys": [
+     "Ethereum",
+     "Base",
+     "Arbitrum One"
+    ],
+    "questionTemplate": "What is the current gas price on {key}, in gwei?",
+    "label": "GAS_PRICE current gas price",
+    "responseFormat": "{\"fields\":[{\"name\":\"chain\",\"description\":\"The chain the gas price is for\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"gas_price_gwei\",\"description\":\"Current gas price in gwei\",\"type\":\"number\",\"unit\":\"gwei\",\"range\":[0,100000],\"unit_aliases\":{\"wei\":1e-09},\"scored\":true,\"decimals\":6},{\"name\":\"transfer_fee_usd\",\"description\":\"Estimated US dollar cost of a standard 21,000-gas transfer\",\"type\":\"number\",\"unit\":\"USD\",\"range\":[0,10000],\"decimals\":6,\"off_chain\":true},{\"name\":\"as_of\",\"description\":\"Timestamp of the reading\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"chain\",\"description\":\"Blockchain network, e.g. ethereum\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "GRID_POWER_PRICE_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 30,
+    "scale": 1000,
+    "truthParams": "{}",
+    "questionKeys": [
+     "2026-09-13T14:00:00Z"
+    ],
+    "questionTemplate": "What is the CAISO day-ahead LMP for settlement interval {key}?",
+    "label": "GRID_POWER_PRICE CAISO day-ahead nodal LMP",
+    "responseFormat": "{\"fields\":[{\"name\":\"lmp_usd_per_mwh\",\"description\":\"CAISO day-ahead locational marginal price for settlement interval {key}, in US dollars per MWh\",\"type\":\"number\",\"unit\":\"USD per MWh\",\"range\":[-2000,20000],\"user_description\":\"Wholesale electricity price that answers this request, per MWh: {query}\",\"scored\":true,\"decimals\":6},{\"name\":\"node_or_zone\",\"description\":\"Pricing node or bidding zone\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"market\",\"description\":\"Market (day-ahead, real-time)\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"interval_start\",\"description\":\"Start of the settlement interval\",\"type\":\"datetime\",\"off_chain\":true},{\"name\":\"currency\",\"description\":\"Currency of the price\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"node_or_zone\",\"description\":\"Pricing node or bidding zone\",\"type\":\"string\"},{\"name\":\"interval_start\",\"description\":\"Start of the settlement interval\",\"type\":\"datetime\"}]}"
+   }
+  },
+  {
+   "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 300,
+    "scale": 100,
+    "truthParams": "{\"url\":\"https://api.geckoterminal.com/api/v2/networks/{network}/pools/{address}\",\"field\":\"data.attributes.reserve_in_usd\",\"verbs\":[{\"op\":\"string_value\"}],\"scale\":100,\"label\":\"geckoterminal\",\"key_params\":{\"ETH-WETH-USDC-005\":{\"network\":\"eth\",\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\"}}}",
+    "questionKeys": [
+     "ETH-WETH-USDC-005"
+    ],
+    "questionTemplate": "What is the total USD liquidity of pool {key}?",
+    "label": "LIQUIDITY_DEPTH_VERIFY DEX pool liquidity",
+    "responseFormat": "{\"fields\":[{\"name\":\"liquidity_usd\",\"description\":\"Total liquidity (reserve) in US dollars of the DEX pool {pool_name} on {chain}, pool address {address}\",\"type\":\"number\",\"unit\":\"USD\",\"range\":[1,1000000000000],\"scored\":true,\"decimals\":6}],\"vars\":{\"ETH-WETH-USDC-005\":{\"pool_name\":\"USDC / WETH 0.05%\",\"chain\":\"Ethereum\"}},\"inputs\":[{\"name\":\"pool\",\"description\":\"DEX pool address or name\",\"type\":\"string\"},{\"name\":\"chain\",\"description\":\"Chain of the pool\",\"type\":\"string\"}]}"
+   }
+  },
+  {
+   "intent": "LIVE_SHELF_PRICE_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 300,
+    "scale": 100,
+    "truthParams": "{\"url\":\"https://prices.openfoodfacts.org/api/v1/prices/{price_id}\",\"field\":\"price\",\"asserts\":[{\"field\":\"currency\",\"equals\":\"EUR\"}],\"scale\":100,\"label\":\"open_prices\",\"key_params\":{\"1\":{\"price_id\":\"1\"},\"100\":{\"price_id\":\"100\"},\"331088\":{\"price_id\":\"331088\"},\"331090\":{\"price_id\":\"331090\"}}}",
+    "questionKeys": [
+     "1",
+     "100",
+     "331088",
+     "331090"
+    ],
+    "questionTemplate": "What is the shelf price in cents for price record {key}?",
+    "label": "LIVE_SHELF_PRICE pinned retail observation",
+    "responseFormat": "{\"fields\":[{\"name\":\"price\",\"description\":\"Shelf price of price record {key}, in major currency units (e.g. euros, not cents)\",\"type\":\"number\",\"unit\":\"major currency units\",\"range\":[0.01,100000],\"unit_aliases\":{\"cents (minor currency units)\":0.01},\"user_description\":\"Shelf price that answers this request, in major currency units (e.g. euros, not cents): {query}\",\"scored\":true,\"decimals\":6},{\"name\":\"currency\",\"description\":\"Currency code of the price\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"product\",\"description\":\"Product name or barcode\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"store\",\"description\":\"Store or retailer the price was observed at\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"date\",\"description\":\"Date the price was observed\",\"type\":\"date\",\"off_chain\":true}],\"inputs\":[{\"name\":\"product\",\"description\":\"Product name or barcode\",\"type\":\"string\"},{\"name\":\"store\",\"description\":\"Store or retailer\",\"type\":\"string\"}]}"
+   }
+  },
+  {
+   "intent": "LOAN_INTEREST_RATE_QUOTE_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 100,
+    "scale": 100,
+    "questionKeys": [
+     "the US bank prime loan rate",
+     "the Freddie Mac 30-year fixed mortgage average (latest weekly PMMS)"
+    ],
+    "questionTemplate": "What is {key}, in percent?",
+    "label": "LOAN_INTEREST_RATE_QUOTE published rate",
+    "responseFormat": "{\"fields\":[{\"name\":\"rate_pct\",\"description\":\"The published interest rate, in percent\",\"type\":\"number\",\"unit\":\"percent\",\"range\":[0,100],\"scored\":true}],\"inputs\":[{\"name\":\"rate\",\"description\":\"Which published rate\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "MACRO_ECONOMIC_INDICATOR_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 150,
+    "scale": 1000,
+    "truthParams": "{\"url\":\"https://api.worldbank.org/v2/country/{country}/indicator/{indicator}?format=json&date={year}\",\"field\":\"0.value\",\"verbs\":[{\"op\":\"array_index\",\"arg\":1}],\"scale\":1000,\"label\":\"worldbank\",\"key_params\":{\"US-UNEMP-2019\":{\"country\":\"US\",\"indicator\":\"SL.UEM.TOTL.ZS\",\"year\":\"2019\"},\"US-UNEMP-2010\":{\"country\":\"US\",\"indicator\":\"SL.UEM.TOTL.ZS\",\"year\":\"2010\"},\"DE-UNEMP-2019\":{\"country\":\"DE\",\"indicator\":\"SL.UEM.TOTL.ZS\",\"year\":\"2019\"}}}",
+    "questionKeys": [
+     "US-UNEMP-2019",
+     "US-UNEMP-2010",
+     "DE-UNEMP-2019"
+    ],
+    "questionTemplate": "What is the unemployment rate for {key}?",
+    "label": "MACRO_ECONOMIC_INDICATOR pinned macro statistic",
+    "responseFormat": "{\"fields\":[{\"name\":\"rate_pct\",\"description\":\"Unemployment rate (% of total labour force, World Bank indicator {indicator}) for {country_name} ({country}) in {year}, in percent\",\"type\":\"number\",\"unit\":\"percent\",\"range\":[0,100],\"scored\":true,\"decimals\":6}],\"vars\":{\"US-UNEMP-2019\":{\"country_name\":\"United States\"},\"US-UNEMP-2010\":{\"country_name\":\"United States\"},\"DE-UNEMP-2019\":{\"country_name\":\"Germany\"}},\"inputs\":[{\"name\":\"indicator\",\"description\":\"The indicator: unemployment rate, % of the total labour force (World Bank SL.UEM.TOTL.ZS)\",\"type\":\"enum\",\"allowed\":[\"unemployment rate\"]},{\"name\":\"country\",\"description\":\"Country\",\"type\":\"string\"},{\"name\":\"year\",\"description\":\"Year\",\"type\":\"integer\",\"range\":[1960,2100]}]}"
+   }
+  },
+  {
+   "intent": "MINING_HASHPRICE_VERIFY_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 400,
+    "scale": 1,
+    "truthParams": "{}",
+    "questionKeys": [
+     "800000",
+     "840000",
+     "900000"
+    ],
+    "questionTemplate": "What is the Bitcoin hashprice in sats per PH/s per day at {key}?",
+    "label": "MINING_HASHPRICE_VERIFY sats per PH/s per day",
+    "responseFormat": "{\"fields\":[{\"name\":\"hashprice_sats_per_ph_day\",\"description\":\"Bitcoin hashprice at block height {key}, in satoshis per PH/s per day\",\"type\":\"number\",\"unit\":\"sats per PH/s per day\",\"range\":[1,1000000000],\"unit_aliases\":{\"BTC per PH/s per day\":100000000},\"user_description\":\"Bitcoin hashprice that answers this request, in satoshis per PH/s per day: {query}\",\"scored\":true,\"decimals\":6},{\"name\":\"block_height\",\"description\":\"The block height the hashprice is computed at\",\"type\":\"integer\",\"range\":[0,100000000],\"off_chain\":true},{\"name\":\"hashrate_eh_s\",\"description\":\"Implied network hashrate, EH/s\",\"type\":\"number\",\"unit\":\"EH/s\",\"range\":[0,10000000],\"decimals\":6,\"off_chain\":true},{\"name\":\"hashprice_usd_per_ph_day\",\"description\":\"Hashprice in US dollars per PH/s per day, when given\",\"type\":\"number\",\"unit\":\"USD per PH/s per day\",\"range\":[0,10000000],\"decimals\":6,\"off_chain\":true}],\"inputs\":[{\"name\":\"block_height\",\"description\":\"Bitcoin block height\",\"type\":\"integer\",\"range\":[0,100000000]}]}"
+   }
+  },
+  {
+   "intent": "ONCHAIN_METRIC_VERIFY_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 5,
+    "scale": 1,
+    "truthParams": "{}",
+    "questionKeys": [
+     "VITALIK",
+     "BEACON",
+     "EXCHANGE"
+    ],
+    "questionTemplate": "What is the ETH balance in Gwei for {key} at its pinned block?",
+    "label": "ONCHAIN_METRIC_VERIFY wallet balance at a pinned block",
+    "responseFormat": "{\"fields\":[{\"name\":\"balance_gwei\",\"description\":\"ETH balance of the wallet {key} at its pinned block, in Gwei (1 ETH = 1000000000 Gwei)\",\"type\":\"number\",\"unit\":\"Gwei\",\"range\":[0,1e+20],\"unit_aliases\":{\"wei\":1e-09,\"ETH\":1000000000},\"user_description\":\"Coin balance that answers this request, in Gwei: {query}\",\"scored\":true,\"decimals\":6},{\"name\":\"address\",\"description\":\"The address whose balance is reported\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"block\",\"description\":\"The block the balance was read at\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"chain\",\"description\":\"The chain the balance is on\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"address\",\"description\":\"Wallet address\",\"type\":\"string\"},{\"name\":\"block\",\"description\":\"Block number to read the balance at\",\"type\":\"integer\",\"range\":[0,1000000000000]}]}"
+   }
+  },
+  {
+   "intent": "ONCHAIN_TX_LOOKUP_GENERAL",
+   "spec": {
+    "comparatorCode": 1,
+    "toleranceBps": 1,
+    "scale": 1,
+    "questionKeys": [
+     "0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060 on Ethereum"
+    ],
+    "questionTemplate": "In which block was transaction {key} included?",
+    "label": "ONCHAIN_TX_LOOKUP inclusion block",
+    "responseFormat": "{\"fields\":[{\"name\":\"tx_hash\",\"description\":\"The transaction hash looked up\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"status\",\"description\":\"Transaction status\",\"type\":\"enum\",\"allowed\":[\"confirmed\",\"reverted\",\"pending\",\"not_found\"],\"processed\":true},{\"name\":\"from\",\"description\":\"Sender address\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"to\",\"description\":\"Recipient or contract address\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"block_number\",\"description\":\"Block the transaction was included in\",\"type\":\"number\",\"unit\":\"block height\",\"range\":[0,1000000000000],\"scored\":true,\"decimals\":0,\"off_chain\":true},{\"name\":\"value_eth\",\"description\":\"Native-token value transferred, in whole units\",\"type\":\"number\",\"unit\":\"whole native units\",\"range\":[0,1000000000000],\"decimals\":6,\"off_chain\":true}],\"inputs\":[{\"name\":\"tx_hash\",\"description\":\"Transaction hash\",\"type\":\"string\"},{\"name\":\"chain\",\"description\":\"Chain of the transaction\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "PAYMENT_METHOD_VERIFY_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "45717360",
+     "00000000"
+    ],
+    "questionTemplate": "Is card BIN {key} a valid issued BIN?",
+    "label": "PAYMENT_METHOD_VERIFY BIN valid",
+    "responseFormat": "{\"fields\":[{\"name\":\"network\",\"description\":\"Card network or payment scheme identified (e.g. Visa, Mastercard)\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"issuing_bank\",\"description\":\"Issuing bank, when identifiable\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"issuing_country\",\"description\":\"Issuing country, when identifiable\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"valid\",\"description\":\"Whether the card number / IBAN is structurally valid (checksum passes)\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"valid\",\"1\"],\"false_when\":[\"false\",\"no\",\"0\",\"invalid\"],\"scored\":true},{\"name\":\"card_type\",\"description\":\"Card type (debit, credit, prepaid)\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"bin\",\"description\":\"Card number prefix (BIN, the first 6 to 8 digits); a job's params are public, so never a full card number\",\"type\":\"integer\",\"range\":[100000,99999999]}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "REGULATORY_FILING_MONITOR_GENERAL",
+   "spec": {
+    "comparatorCode": 1,
+    "toleranceBps": 1,
+    "scale": 1,
+    "questionKeys": [
+     "Form 10-Q filings by Tesla, Inc. (CIK 1318605) in calendar 2023",
+     "Form 10-K filings by Apple Inc. (CIK 320193) in calendar 2023"
+    ],
+    "questionTemplate": "How many {key} are on SEC EDGAR?",
+    "label": "REGULATORY_FILING_MONITOR filing count",
+    "responseFormat": "{\"fields\":[{\"name\":\"entity\",\"description\":\"The company, product or concern searched\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"filing_count\",\"description\":\"Number of matching filings found\",\"type\":\"number\",\"unit\":\"filings\",\"range\":[0,100000000],\"scored\":true,\"decimals\":0},{\"name\":\"filings\",\"description\":\"Titles of the matching filings, newest first\",\"type\":\"list\",\"off_chain\":true},{\"name\":\"urls\",\"description\":\"URLs of the matching filings, in the same order\",\"type\":\"list\",\"off_chain\":true}],\"inputs\":[{\"name\":\"entity\",\"description\":\"Company, product or concern\",\"type\":\"string\"},{\"name\":\"period\",\"description\":\"Period to search, e.g. last 12 months\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 300,
+    "scale": 1,
+    "questionKeys": [
+     "USDC (0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48) on Ethereum",
+     "UNI (0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984) on Ethereum"
+    ],
+    "questionTemplate": "How many distinct addresses hold {key}?",
+    "label": "TOKEN_HOLDER_COUNT holder addresses",
+    "responseFormat": "{\"fields\":[{\"name\":\"token\",\"description\":\"The token contract address or name\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"chain\",\"description\":\"The chain the token is on\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"holders_count\",\"description\":\"Number of distinct addresses holding the token\",\"type\":\"number\",\"unit\":\"addresses\",\"range\":[0,10000000000],\"scored\":true,\"decimals\":0},{\"name\":\"token_symbol\",\"description\":\"The token's symbol\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"token\",\"description\":\"Token contract address or name\",\"type\":\"string\"},{\"name\":\"chain\",\"description\":\"Chain of the token\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 50,
+    "scale": 1,
+    "questionKeys": [
+     "USDC (0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48) on Ethereum",
+     "WBTC (0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599) on Ethereum",
+     "DAI (0x6B175474E89094C44Da98b954EedeAC495271d0F) on Ethereum"
+    ],
+    "questionTemplate": "What is the current total supply of {key}, in whole tokens?",
+    "label": "TOKEN_TOTAL_SUPPLY_VERIFY total supply",
+    "responseFormat": "{\"fields\":[{\"name\":\"total_supply\",\"description\":\"Current total supply of the token, in whole tokens (decimals applied)\",\"type\":\"number\",\"unit\":\"whole tokens\",\"range\":[0,1000000000000000.0],\"scored\":true}],\"inputs\":[{\"name\":\"token\",\"description\":\"Token symbol or contract address, and its chain\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "TRAVEL_DISRUPTION_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "ATL",
+     "JFK",
+     "ORD"
+    ],
+    "questionTemplate": "Is airport {key} under an FAA ground stop, ground delay program or departure delay right now?",
+    "label": "TRAVEL_DISRUPTION FAA airport status",
+    "responseFormat": "{\"fields\":[{\"name\":\"route_or_flight\",\"description\":\"The flight, route or station checked\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"disrupted\",\"description\":\"Whether there is a delay, cancellation or disruption\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"delayed\",\"cancelled\",\"disrupted\"],\"false_when\":[\"false\",\"no\",\"0\",\"on time\",\"on_time\",\"scheduled\",\"normal\"],\"scored\":true},{\"name\":\"status\",\"description\":\"Status as stated (on time, delayed, cancelled)\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"delay_minutes\",\"description\":\"Delay in minutes\",\"type\":\"number\",\"unit\":\"minutes\",\"range\":[0,10000],\"decimals\":6,\"off_chain\":true},{\"name\":\"reason\",\"description\":\"Stated cause of the disruption\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"route_or_flight\",\"description\":\"Flight, route or station\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "TVL_LOOKUP_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 1000,
+    "scale": 1,
+    "questionKeys": [
+     "Aave V3",
+     "Lido",
+     "Uniswap V3"
+    ],
+    "questionTemplate": "What is the total value locked in {key}, in US dollars?",
+    "label": "TVL_LOOKUP total value locked",
+    "responseFormat": "{\"fields\":[{\"name\":\"protocol_or_chain\",\"description\":\"The DeFi protocol, pool or chain the value locked is for\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"tvl_usd\",\"description\":\"Total value locked in US dollars\",\"type\":\"number\",\"unit\":\"USD\",\"range\":[0,10000000000000],\"scored\":true,\"decimals\":6},{\"name\":\"chain_tvl_usd\",\"description\":\"The protocol's value locked on the named chain only, in US dollars, when the answer gives it\",\"type\":\"number\",\"unit\":\"USD\",\"range\":[0,10000000000000],\"decimals\":6,\"off_chain\":true},{\"name\":\"as_of\",\"description\":\"Timestamp of the reading\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"protocol\",\"description\":\"DeFi protocol, pool or chain\",\"type\":\"string\"}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "VALIDATOR_PERFORMANCE_VERIFY_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 1,
+    "scale": 1,
+    "questionKeys": [
+     "1",
+     "100000",
+     "500000"
+    ],
+    "questionTemplate": "What is the effective balance of Ethereum validator index {key}, in gwei?",
+    "label": "VALIDATOR_PERFORMANCE_VERIFY effective balance",
+    "responseFormat": "{\"fields\":[{\"name\":\"effective_balance\",\"description\":\"Effective balance of Ethereum beacon-chain validator index {index}, in gwei (32 ETH = 32000000000 gwei)\",\"type\":\"number\",\"unit\":\"gwei\",\"unit_aliases\":{\"ETH\":1000000000},\"range\":[0,2100000000000],\"scored\":true,\"decimals\":6}],\"inputs\":[{\"name\":\"validator_index\",\"description\":\"Ethereum beacon-chain validator index\",\"type\":\"integer\",\"range\":[0,1000000000]}]}",
+    "truthParams": "{}"
+   }
+  },
+  {
+   "intent": "WALLET_BALANCE_CHECK_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 100,
+    "scale": 1000000,
+    "questionKeys": [
+     "the ETH balance of 0x00000000219ab540356cBB839Cbe05303d7705Fa (beacon deposit contract) on Ethereum",
+     "the ETH balance of 0x000000000000000000000000000000000000dEaD on Ethereum"
+    ],
+    "questionTemplate": "What is {key}, in whole ETH?",
+    "label": "WALLET_BALANCE_CHECK native balance",
+    "responseFormat": "{\"fields\":[{\"name\":\"address\",\"description\":\"The blockchain address whose balance is reported\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"chain\",\"description\":\"The chain the balance is on\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"balance\",\"description\":\"Balance held, in whole units of the coin or token (not wei)\",\"type\":\"number\",\"unit\":\"whole token units\",\"range\":[0,1000000000000000.0],\"scored\":true,\"decimals\":6},{\"name\":\"token_symbol\",\"description\":\"Symbol of the coin or token the balance is in\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"as_of\",\"description\":\"Timestamp of the balance reading\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"address\",\"description\":\"Address or ENS name\",\"type\":\"string\"},{\"name\":\"chain\",\"description\":\"Chain\",\"type\":\"string\"},{\"name\":\"token\",\"description\":\"Token symbol or contract address; empty for the chain's native coin\",\"type\":\"string\",\"optional\":true}]}",
+    "truthParams": "{}"
+   }
+  }
+ ]
+}

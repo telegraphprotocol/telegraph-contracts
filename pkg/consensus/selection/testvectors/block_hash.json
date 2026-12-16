@@ -1,0 +1,95 @@
+{
+  "_comment": "Shared Go and Solidity vectors for the epoch block hash chain. Consumed by pkg/consensus/selection/vectors_test.go and contracts/tests/EpochBlockHash.t.sol. Regenerate with `go test ./pkg/consensus/selection -run TestVectors -update`. deductions_hash is the block's fifth word, the ledger header hash (pkg/ledger.HeaderHash); the key and the empty deduction lists stay for the Solidity decoder.",
+  "version": 1,
+  "genesis_seed": "TELEGRAPH_EPOCH_GENESIS_V1",
+  "genesis_block_hash": "0xc024d342fc81209ddd3f40b5596580612182d834162f11f79e68383dc77bc340",
+  "blocks": [
+    {
+      "name": "genesis child, quiet epoch (empty ledger root, no USDC)",
+      "parent_hash": "0xc024d342fc81209ddd3f40b5596580612182d834162f11f79e68383dc77bc340",
+      "epoch_id": 0,
+      "merkle_root": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "total_usdc": 0,
+      "deduction_wallets": [],
+      "deduction_amounts": [],
+      "deductions_hash": "0xe666ac7b4bd1491c9d1f8fc2589a7b969fa004a1e9d7c6c51f7c38671b10d253",
+      "block_hash": "0x93438a60217d7dec3a32283d7be1863710cf6459b659def95ec3eeee7e6b5c8c"
+    },
+    {
+      "name": "typical epoch, a ledger root of two leaves",
+      "parent_hash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "epoch_id": 1,
+      "merkle_root": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "total_usdc": 1234567,
+      "deduction_wallets": [],
+      "deduction_amounts": [],
+      "deductions_hash": "0x1cfe3060357451270aa2cfbe8182dc89e5b4b242eb9476bef27179aeedc0f70e",
+      "block_hash": "0x75916325b344c667decf04dfdddf6464976ba0fc8ee5bfb51e64bb773d7b0f6b"
+    },
+    {
+      "name": "same root, one second later cutoff",
+      "parent_hash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "epoch_id": 1,
+      "merkle_root": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "total_usdc": 1234567,
+      "deduction_wallets": [],
+      "deduction_amounts": [],
+      "deductions_hash": "0xb6fc7c282a8b6707fe8e72afe2cbd4d9c57cf0c2685ade4a27a612b1bd70b6a0",
+      "block_hash": "0x24dc6370539a6d8aa0ccd4e6bd6d888aec91e6161002e2fc72fe50ece551f0bd"
+    },
+    {
+      "name": "max uint64 totalUSDC and header fields",
+      "parent_hash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "epoch_id": 9,
+      "merkle_root": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "total_usdc": 18446744073709551615,
+      "deduction_wallets": [],
+      "deduction_amounts": [],
+      "deductions_hash": "0x9e9ced6d3f33d73a1415b036261835eb6acfac851e278c05a7e911bdc3e4134b",
+      "block_hash": "0xa629a10909180a61924ef5f86648d6675751ef22765b87bb0121702bcd80310f"
+    },
+    {
+      "name": "large epoch id",
+      "parent_hash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "epoch_id": 4294967295,
+      "merkle_root": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "total_usdc": 1,
+      "deduction_wallets": [],
+      "deduction_amounts": [],
+      "deductions_hash": "0xe666ac7b4bd1491c9d1f8fc2589a7b969fa004a1e9d7c6c51f7c38671b10d253",
+      "block_hash": "0x3368fb239e1664c35873430ed8f3db45ad83e6e45c513b95da962d01738c1d29"
+    }
+  ],
+  "block_builder": [
+    {
+      "seed": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "epoch": 0,
+      "n": 1,
+      "index": 0
+    },
+    {
+      "seed": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "epoch": 7,
+      "n": 64,
+      "index": 20
+    },
+    {
+      "seed": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "epoch": 7,
+      "n": 64,
+      "index": 23
+    },
+    {
+      "seed": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "epoch": 8,
+      "n": 64,
+      "index": 25
+    },
+    {
+      "seed": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "epoch": 4294967295,
+      "n": 251,
+      "index": 243
+    }
+  ]
+}

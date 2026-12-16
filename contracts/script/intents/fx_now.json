@@ -1,0 +1,49 @@
+{
+  "intents": [
+    {
+      "intent": "FX_NOW_EUR",
+      "description": "Query asks for the live institutional mid-market rate between the US dollar and the euro (USD/EUR or EUR/USD), as a market data point with no amount to convert. Example: \"What is the current EUR/USD mid-market rate?\" → FX_NOW_EUR. Not: a pair without both USD and EUR (another FX_NOW_ intent). Not: \"How much is 100 USD in EUR?\" (a conversion of a stated amount for a user).",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 50,
+        "scale": 10000,
+        "questionKeys": ["EUR"],
+        "questionTemplate": "What is the current USD/{key} mid-market exchange rate?",
+        "label": "FX_NOW_EUR mid-market rate",
+        "fusion": "",
+        "responseFormat": "{\"fields\":[{\"name\":\"rate\",\"description\":\"Current USD/{key} mid-market exchange rate: how many {key} one US dollar buys\",\"type\":\"number\",\"unit\":\"{key} per USD\",\"unit_aliases\":{\"USD per {key} (inverse; {key} per USD = 1 / value)\":\"inverse\"},\"range\":[0.0001,100000],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "FX_NOW_CAD",
+      "description": "Query asks for the live institutional mid-market rate between the US dollar and the Canadian dollar (USD/CAD or CAD/USD), as a market data point with no amount to convert. Example: \"What is the current USD/CAD mid-market rate?\" → FX_NOW_CAD. Not: a pair without both USD and CAD (another FX_NOW_ intent). Not: \"How much is 100 USD in CAD?\" (a conversion of a stated amount for a user).",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 50,
+        "scale": 10000,
+        "questionKeys": ["CAD"],
+        "questionTemplate": "What is the current USD/{key} mid-market exchange rate?",
+        "label": "FX_NOW_CAD mid-market rate",
+        "fusion": "",
+        "responseFormat": "{\"fields\":[{\"name\":\"rate\",\"description\":\"Current USD/{key} mid-market exchange rate: how many {key} one US dollar buys\",\"type\":\"number\",\"unit\":\"{key} per USD\",\"unit_aliases\":{\"USD per {key} (inverse; {key} per USD = 1 / value)\":\"inverse\"},\"range\":[0.0001,100000],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "FX_NOW_SEK",
+      "description": "Query asks for the live institutional mid-market rate between the US dollar and the Swedish krona (USD/SEK or SEK/USD), as a market data point with no amount to convert. Example: \"What is the current USD/SEK mid-market rate?\" → FX_NOW_SEK. Not: a pair without both USD and SEK (another FX_NOW_ intent). Not: \"How much is 100 USD in SEK?\" (a conversion of a stated amount for a user).",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 50,
+        "scale": 10000,
+        "questionKeys": ["SEK"],
+        "questionTemplate": "What is the current USD/{key} mid-market exchange rate?",
+        "label": "FX_NOW_SEK mid-market rate",
+        "fusion": "",
+        "responseFormat": "{\"fields\":[{\"name\":\"rate\",\"description\":\"Current USD/{key} mid-market exchange rate: how many {key} one US dollar buys\",\"type\":\"number\",\"unit\":\"{key} per USD\",\"unit_aliases\":{\"USD per {key} (inverse; {key} per USD = 1 / value)\":\"inverse\"},\"range\":[0.0001,100000],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    }
+  ]
+}

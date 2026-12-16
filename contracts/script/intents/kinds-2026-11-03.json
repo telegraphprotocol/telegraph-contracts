@@ -1,0 +1,16 @@
+{
+ "_comment": "Intent kinds re-checked 2026-11-03 by what each intent asks, not by its miners or data (Ahmed). Predictions are judgment. Apply with ApplyIntentKinds; setIntentKinds deletes each changed intent's spec on chain, and the node copies the change from IntentKindSet.",
+ "kinds": [
+  {
+   "intent": "ROUTE_ETA_GENERAL",
+   "kind": 3,
+   "was": 1
+  },
+  {
+   "intent": "WEATHER_FORECAST_GENERAL",
+   "kind": 3,
+   "was": 1
+  }
+ ],
+ "intents": []
+}

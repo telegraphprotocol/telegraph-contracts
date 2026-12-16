@@ -1,0 +1,81 @@
+{
+ "_comment": "Intents that ask for one true answer, re-checked 2026-11-03 (they were judgment because the data is private or keyed). Apply once a deterministic intent with no spec or truth sources is still scored: today it keeps its prior ranking. 2026-11-04 (Ahmed, Haider, Usman): SHIP_RATE_ETA joins (a quote lookup); CONTENT_EXTRACTION and ENTITY_EXTRACTION move to the hybrid hold (deterministic only compares numbers).",
+ "kinds": [
+  {
+   "intent": "CLOUD_RESOURCE_USAGE_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "COMMERCE_PURCHASE_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "CREDIT_SCORE_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "DATACENTER_TELEMETRY_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "DELIVERY_WINDOW_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "FLIGHT_AVAILABILITY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "HOTEL_AVAILABILITY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "LIVE_PORT_CONGESTION_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "REGRESSION_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "SENSOR_TELEMETRY_VERIFY_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "SHIP_RATE_ETA_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "SLA_COMPLIANCE_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "TRAVEL_TRANSIT_LOCK_GENERAL",
+   "kind": 1,
+   "was": 3
+  },
+  {
+   "intent": "WAREHOUSE_INVENTORY_GENERAL",
+   "kind": 1,
+   "was": 3
+  }
+ ],
+ "intents": []
+}

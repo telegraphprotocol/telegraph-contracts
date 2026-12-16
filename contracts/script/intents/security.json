@@ -1,0 +1,101 @@
+{
+  "intents": [
+    {
+      "intent": "THREAT_INTELLIGENCE_INDICATOR",
+      "description": "Query supplies an IP address, domain or other indicator and asks whether it is malicious or reported in threat-intelligence feeds. Example: \"Is 185.220.101.4 reported as malicious in threat intelligence feeds?\" → THREAT_INTELLIGENCE_INDICATOR. Not: \"Where is 185.220.101.4 located?\" → IP_GEOLOCATION_GENERAL. Not: scanning a URL for safety → URL_SCAN_VERDICT. Not: whether a file hash is malware → MALWARE_DETECTION_HASH.",
+      "spec": {
+        "comparatorCode": 3,
+        "toleranceBps": 0,
+        "scale": 1,
+        "questionKeys": [
+          "8.8.8.8",
+          "1.1.1.1",
+          "185.220.101.4",
+          "malware.wicar.org"
+        ],
+        "questionTemplate": "Is {key} reported as malicious in public threat-intelligence feeds?",
+        "label": "THREAT_INTELLIGENCE_INDICATOR malicious verdict",
+        "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}",
+        "responseFormat": "{\"fields\":[{\"name\":\"malicious\",\"description\":\"Whether {key} is reported as malicious in threat-intelligence feeds\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"malicious\",\"flagged\",\"listed\",\"reported\"],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "URL_SCAN_VERDICT",
+      "description": "Query supplies a URL and asks whether it is safe to visit, or whether it is a phishing or malware page. Example: \"Is this URL safe to click: http://example.com/offer?\" → URL_SCAN_VERDICT. Not: \"Is example.com's SSL certificate valid?\" (certificate details only) → SSL_VERIFICATION_CERT. Not: a file hash → MALWARE_DETECTION_HASH.",
+      "spec": {
+        "comparatorCode": 3,
+        "toleranceBps": 0,
+        "scale": 1,
+        "questionKeys": [
+          "https://www.google.com/",
+          "https://example.com/",
+          "http://malware.wicar.org/data/eicar.com"
+        ],
+        "questionTemplate": "Is the URL {key} safe to visit, with no phishing or malware?",
+        "label": "URL_SCAN_VERDICT safe verdict",
+        "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}",
+        "responseFormat": "{\"fields\":[{\"name\":\"safe\",\"description\":\"Whether the URL {key} is safe to visit\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"safe\",\"clean\"],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "MALWARE_DETECTION_HASH",
+      "description": "Query supplies a file hash (SHA-256, SHA-1 or MD5) and asks whether the file is malicious according to antivirus engines or known-malware databases. Example: \"Is SHA-256 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f flagged as malware?\" → MALWARE_DETECTION_HASH. Not: \"Is this URL on a phishing blocklist?\" → URL_SCAN_VERDICT.",
+      "spec": {
+        "comparatorCode": 3,
+        "toleranceBps": 0,
+        "scale": 1,
+        "questionKeys": [
+          "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "questionTemplate": "Is the file with SHA-256 {key} flagged as malicious by antivirus engines or malware databases?",
+        "label": "MALWARE_DETECTION_HASH malicious verdict",
+        "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}",
+        "responseFormat": "{\"fields\":[{\"name\":\"malicious\",\"description\":\"Whether the file with SHA-256 {key} is flagged as malicious\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"malicious\",\"flagged\",\"listed\",\"reported\"],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "CVE_LOOKUP_CVSS",
+      "description": "Query supplies a CVE identifier and asks for its CVSS severity score. Example: \"What is the CVSS score of CVE-2021-44228?\" → CVE_LOOKUP_CVSS. Not: \"What are the most dangerous vulnerabilities this year?\" (no CVE identifier) → WEB_SEARCH_GENERAL. Not: ranking a set of findings → VULNERABILITY_TRIAGE_GENERAL.",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 300,
+        "scale": 10,
+        "questionKeys": [
+          "CVE-2021-44228",
+          "CVE-2024-3094",
+          "CVE-2014-0160",
+          "CVE-2017-0144"
+        ],
+        "questionTemplate": "What is the CVSS v3 base score of {key}?",
+        "label": "CVE_LOOKUP_CVSS base score",
+        "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}",
+        "responseFormat": "{\"fields\":[{\"name\":\"cvss_score\",\"description\":\"CVSS v3 base score of {key}\",\"type\":\"number\",\"unit\":\"points out of 10\",\"range\":[0,10],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "SSL_VERIFICATION_CERT",
+      "description": "Query supplies a hostname and asks whether its TLS/SSL certificate is currently valid and trusted. Example: \"Is the SSL certificate for example.com valid?\" → SSL_VERIFICATION_CERT. Not: \"Is example.com a safe site to visit?\" (general safety judgment) → URL_SCAN_VERDICT.",
+      "spec": {
+        "comparatorCode": 3,
+        "toleranceBps": 0,
+        "scale": 1,
+        "questionKeys": [
+          "google.com",
+          "github.com",
+          "expired.badssl.com",
+          "self-signed.badssl.com"
+        ],
+        "questionTemplate": "Is the TLS certificate of {key} currently valid and trusted?",
+        "label": "SSL_VERIFICATION_CERT validity",
+        "fusion": "",
+        "responseFormat": "{\"fields\":[{\"name\":\"certificate_valid\",\"description\":\"Whether the TLS certificate of {key} is currently valid and trusted\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"valid\",\"trusted\"],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    }
+  ]
+}

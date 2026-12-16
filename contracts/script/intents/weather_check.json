@@ -1,0 +1,19 @@
+{
+  "intents": [
+    {
+      "intent": "WEATHER_CHECK_TEMPERATURE",
+      "description": "Query names a specific, resolvable city and asks for the CURRENT air temperature there. Example: \"What is the temperature in London right now?\" → WEATHER_CHECK_TEMPERATURE. Not: a forecast for a future window (WEATHER_FORECAST_GENERAL). Not: a question with no resolvable location.",
+      "spec": {
+        "comparatorCode": 1,
+        "toleranceBps": 20,
+        "scale": 10,
+        "questionKeys": ["London", "Karachi", "Tokyo"],
+        "questionTemplate": "What is the current air temperature in {key}, in degrees Celsius?",
+        "label": "WEATHER_CHECK_TEMPERATURE current temperature",
+        "fusion": "",
+        "responseFormat": "{\"fields\":[{\"name\":\"temperature_c\",\"description\":\"Current air temperature in {key}, in degrees Celsius\",\"type\":\"number\",\"unit\":\"degrees Celsius\",\"range\":[-90,60],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    }
+  ]
+}

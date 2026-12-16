@@ -1,0 +1,88 @@
+{
+  "intents": [
+    {
+      "intent": "ACADEMIC_SEARCH_GENERAL",
+      "description": "Query asks to search scholarly papers, journals or academic literature specifically, rather than the general web. Example: \"Find peer-reviewed papers on CRISPR gene editing published in the last two years.\" → ACADEMIC_SEARCH_GENERAL. Not: \"What is CRISPR gene editing?\" (general knowledge question, not a request to search scholarly literature) → CHAT_COMPLETION_GENERAL or WEB_SEARCH_GENERAL."
+    },
+    {
+      "intent": "AGENT_TASK_GENERAL",
+      "description": "Query asks about autonomous AI agent behavior specifically (tool use, taking actions, multi-step autonomy) as distinct from a standard chatbot, or is itself a request requiring autonomous multi-step action. Example: \"How does an AI agent decide when to call a tool versus answering directly?\" → AGENT_TASK_GENERAL. Not: \"Book me a flight and then reserve a hotel.\" (a concrete multi-step task to execute, not a question about agent behavior) → TASK_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "CHAT_COMPLETION_GENERAL",
+      "description": "General knowledge, reasoning, explanation, or conversational question answerable directly without live data, external sources, or specialized tooling. This is the default/general-purpose intent when nothing more specific clearly fits — e.g. 'explain what X does.' Example: \"Why is the sky blue?\" → CHAT_COMPLETION_GENERAL. Not: \"What's the current price of Bitcoin?\" (needs live, external data) → CRYPTO_PRICE_USD or WEB_SEARCH_GENERAL."
+    },
+    {
+      "intent": "CONTENT_EXTRACTION_GENERAL",
+      "description": "Query supplies unstructured content and asks for specific structured fields to be pulled out of it. Example: \"Here's a receipt (as text): '...', extract the merchant name, date, and total amount.\" → CONTENT_EXTRACTION_GENERAL. Not: \"What sentiment does this receipt's review comment express?\" (asks for a judgment, not structured fields pulled out) → SENTIMENT_ANALYSIS_GENERAL."
+    },
+    {
+      "intent": "CONTENT_MODERATION_GENERAL",
+      "description": "Query is itself asking to classify, flag, or moderate a specific piece of provided content, OR asks how automated content moderation works as a method/technique — not merely a question that mentions moderation as an unrelated concept. Example: \"Does this comment violate community guidelines: 'You're an idiot and should quit.'?\" or \"How do automated moderation systems detect hate speech?\" → CONTENT_MODERATION_GENERAL. Not: \"Should platforms moderate more content?\" (an opinion/policy question that only mentions moderation as a topic) → CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "CONTENT_VERIFICATION_GENERAL",
+      "description": "Query asks whether a specific piece of supplied content is genuine and unaltered, covering provenance and integrity generally rather than media forensics specifically. Example: \"Here's the text of a press release: '...'. Is this the genuine, unaltered version the company issued, or has it been tampered with?\" or \"Here's a copy of a contract clause: '...'. Is this the original wording, or has it been altered?\" → CONTENT_VERIFICATION_GENERAL. Not: \"Is this image a deepfake?\" (media-specific forensics question) → DEEPFAKE_DETECTION_GENERAL."
+    },
+    {
+      "intent": "DEEPFAKE_DETECTION_GENERAL",
+      "description": "Query includes an actual image or video URL/reference and specifically asks whether it is a deepfake or whether a face/person in it has been synthetically generated or swapped. Requires real attached media — the word 'deepfake' alone with no media reference does not qualify. Example: \"Here's a video URL: [link]. Is the face in this a deepfake?\" → DEEPFAKE_DETECTION_GENERAL. Not: \"What is a deepfake and how are they made?\" (conceptual question, no media referenced) → CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "FRAUD_DETECTION_GENERAL",
+      "description": "Query asks how likely a specific entity, transaction or action is to be fraudulent. Example: \"How likely is it that this transaction from 0xabc123... is fraudulent?\" or \"Does this email asking me to wire money to a new account look like a scam?\" → FRAUD_DETECTION_GENERAL. Not: \"What is the status of transaction 0xabc123...?\" (asks for transaction details, not a fraud likelihood judgment) → ONCHAIN_TX_LOOKUP_GENERAL."
+    },
+    {
+      "intent": "IMAGE_VERIFICATION_GENERAL",
+      "description": "Query includes an actual image URL/reference and asks whether it has been digitally manipulated, edited, or spliced (distinct from asking if it's AI-generated outright — that's MEDIA_AUTHENTICITY_CHECK_GENERAL). Requires real attached media. Example: \"Here's an image URL: [link]. Has this photo been edited or spliced?\" → IMAGE_VERIFICATION_GENERAL. Not: \"Here's an image URL: [link]. Is this AI-generated?\" (asks if it's AI-generated outright, not edited/spliced) → MEDIA_AUTHENTICITY_CHECK_GENERAL."
+    },
+    {
+      "intent": "LANGUAGE_GENERATION_GENERAL",
+      "description": "Query asks about how language generation works as a capability or technique, or requests free-form natural-language output from a described prompt. Prefer CHAT_COMPLETION_GENERAL for ordinary conversational questions. Example: \"Explain how transformer-based language generation models decide the next word.\" → LANGUAGE_GENERATION_GENERAL. Not: \"Write me a short poem about autumn.\" (an ordinary request for produced text) → TEXT_GENERATION_GENERAL."
+    },
+    {
+      "intent": "LANGUAGE_TRANSLATION_GENERAL",
+      "description": "Query supplies text and names a target language, asking for translation between two languages. Example: \"Translate this sentence into French: 'Where is the nearest train station?'\" → LANGUAGE_TRANSLATION_GENERAL. Not: \"What does 'où' mean in French?\" (asks about a single word's meaning, not a translation task) → CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "MEDIA_AUTHENTICITY_CHECK_GENERAL",
+      "description": "Query includes an actual image or video URL/reference and asks broadly whether it is authentic, real, or AI-generated. Words like 'authentic,' 'real,' 'validity,' or 'genuine' alone, with no actual media attached, do NOT qualify. Example: \"Here's an image URL: [link]. Is this photo real or AI-generated?\" → MEDIA_AUTHENTICITY_CHECK_GENERAL. Not: \"What is the technical validity of X's claims?\" (uses 'validity' but has no media reference at all) → WEB_SEARCH_GENERAL or CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "NEWS_HEADLINES_GENERAL",
+      "description": "Query asks for current news headlines for a topic or region, as a list rather than full articles. Example: \"Give me today's top headlines about the tech industry.\" → NEWS_HEADLINES_GENERAL. Not: \"Give me a detailed article about the latest tech industry merger.\" (wants full article content, not a headline list) → NEWS_SEARCH_GENERAL."
+    },
+    {
+      "intent": "NEWS_SEARCH_GENERAL",
+      "description": "Query asks for news articles or coverage matching a topic, entity or time period. Prefer NEWS_HEADLINES_GENERAL when the user wants a headline list rather than article results. Example: \"Find recent articles covering the merger between company X and company Y.\" → NEWS_SEARCH_GENERAL. Not: \"Just give me the top headlines about company X.\" (wants a headline list, not article coverage) → NEWS_HEADLINES_GENERAL."
+    },
+    {
+      "intent": "RESEARCH_QUERY_GENERAL",
+      "description": "Query asks a research question and expects an answer supported by citations to sources. Example: \"What does the evidence say about the health effects of intermittent fasting? Cite your sources.\" → RESEARCH_QUERY_GENERAL. Not: \"Summarize everything known about intermittent fasting across all major studies.\" (wants a broad multi-source synthesis, not a cited answer to one question) → RESEARCH_SYNTHESIS_GENERAL."
+    },
+    {
+      "intent": "SENTIMENT_ANALYSIS_GENERAL",
+      "description": "Query supplies text and asks what sentiment or emotional tone it expresses. Example: \"What's the sentiment of this review: 'The product broke after one day, terrible quality.'?\" → SENTIMENT_ANALYSIS_GENERAL. Not: \"What category does this review belong to: quality, shipping, or price?\" (asks for a label/category, not emotional tone) → TEXT_CLASSIFICATION_GENERAL."
+    },
+    {
+      "intent": "TASK_COMPLETION_GENERAL",
+      "description": "Query asks about what makes an AI agent effective at completing multi-step tasks, or is itself a request to complete a defined multi-step task end-to-end. Example: \"Book me a flight to New York and then reserve a hotel near the airport for those dates.\" → TASK_COMPLETION_GENERAL. Not: \"How do AI agents decide which tool to call?\" (asks about agent behavior/mechanics, not a request to perform a task) → AGENT_TASK_GENERAL."
+    },
+    {
+      "intent": "TELEGRAPH_KNOWLEDGE_GENERAL",
+      "description": "Query asks about Telegraph, Telegraph protocol, its products, or ecosystem — including Alexandria (flagship intelligence layer), the Explorer (leaderboard, live feed, signal search), Hackathon, WASM/miner registration, intents, the Miner YAML Registry (integrate.telegraphprotocol.com), current miners or their details, and any applications built on Telegraph (TruthWire, TrustFilter, ScholarGuard, ReviewRadar). Also covers protocol fundamentals like tokenomics, architecture, documentation, earning, and how the system works. Also covers any question where the user addresses the assistant directly as \"you\" (e.g. \"what can you do\", \"who are you\", \"how can I use you\") — the assistant is Telegraph. Use this for ANY question related to Telegraph, its products, platforms, ecosystem, or the assistant itself, rather than routing to general CHAT_COMPLETION_GENERAL or WEB_SEARCH_GENERAL. Example: \"What can you do?\" or \"How do I register a miner on Telegraph?\" → TELEGRAPH_KNOWLEDGE_GENERAL. Not: \"What can an AI agent do in general?\" (asks about AI agents generically, not about Telegraph or the assistant itself) → AGENT_TASK_GENERAL or CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "TEXT_CLASSIFICATION_GENERAL",
+      "description": "Query supplies text and asks for it to be assigned to one or more predefined categories or labels. Example: \"Classify this support ticket as billing, technical, or account issue: 'I can't log into my account.'\" → TEXT_CLASSIFICATION_GENERAL. Not: \"Is this ticket written in a frustrated tone?\" (asks about emotional tone, not a category label) → SENTIMENT_ANALYSIS_GENERAL."
+    },
+    {
+      "intent": "VIDEO_VERIFICATION_GENERAL",
+      "description": "Query references an actual video file or URL and asks to verify its authenticity, origin, or whether it has been edited/deepfaked. The mere word 'video' in an unrelated question does not qualify — requires a real attached video. Example: \"Here's a video URL: [link]. Can you verify its origin and whether it's been edited?\" → VIDEO_VERIFICATION_GENERAL. Not: \"What's the best video editing software?\" (mentions 'video' but no actual video referenced to verify) → CHAT_COMPLETION_GENERAL or WEB_SEARCH_GENERAL."
+    },
+    {
+      "intent": "WEB_SEARCH_GENERAL",
+      "description": "Query needs current, live, or externally-sourced information not reliably answerable from static/training knowledge — general 'what is the current price of Bitcoin' questions that need up-to-date grounding. Example: \"What's the latest news on the Fed's interest rate decision?\" → WEB_SEARCH_GENERAL. Not: \"Explain what an interest rate is.\" (answerable from general knowledge, no live data needed) → CHAT_COMPLETION_GENERAL."
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.4;
+
+import "./DiamondStorage.sol";
+
+/// @title LibValidatorHandoffOps
+/// @notice The manager key's own operations on ValidatorRegistryFacet: the
+/// manager handoff (AUD-19) and the validator's public description. A linked
+/// library run through delegatecall on the diamond's storage with the
+/// caller's msg.sender, exactly as the facet's own code did; apart from
+/// LibValidatorSetOps only so each deploys in one transaction under EIP-7825
+/// (Glamsterdam pricing on Sepolia, scripts/mainnet/check-deploy-gas.py).
+library LibValidatorHandoffOps {
+    // Same signatures as ValidatorRegistryFacet's, so the logs are identical.
+    event ManagerHandoffProposed(address indexed managerKey, address indexed newManagerKey);
+    event ManagerHandedOff(address indexed oldManagerKey, address indexed newManagerKey);
+    event OperatorKeyRotated(address indexed managerKey, address indexed oldOperatorKey, address indexed newOperatorKey);
+    event ValidatorDescriptionSet(address indexed managerKey, address indexed operatorKey, Description description);
+
+    /// Pending manager handoffs (AUD-19): manager key => the key it offered
+    /// the role to. Its own storage slot, apart from AppStorage.
+    bytes32 private constant HANDOFF = keccak256("telegraph.validator.manager-handoff.v1");
+
+    struct Handoff {
+        mapping(address => address) proposed;
+    }
+
+    function _handoff() private pure returns (Handoff storage h) {
+        bytes32 position = HANDOFF;
+        assembly {
+            h.slot := position
+        }
+    }
+
+    /// A validator's public description, by manager key: what an explorer
+    /// shows. Its own storage slot, apart from AppStorage; it moves with the
+    /// manager role (acceptManager).
+    bytes32 private constant DESCRIPTION = keccak256("telegraph.validator.description.v1");
+
+    struct Description {
+        string moniker; // display name
+        string domain; // the node's public API, host:port: other nodes check it is alive there
+        string p2pAddress; // how other nodes reach it directly (a libp2p multiaddr)
+        string website;
+        string securityContact; // an email or link to report a security problem with this validator
+        string details;
+    }
+
+    struct Descriptions {
+        mapping(address => Description) byManager;
+    }
+
+    function _descriptions() private pure returns (Descriptions storage d) {
+        bytes32 position = DESCRIPTION;
+        assembly {
+            d.slot := position
+        }
+    }
+
+    /// @notice Sets the caller's validator description, replacing every field;
+    /// only a registered manager key (Ahmed, 2026-10-22: the old signer's
+    /// domain and moniker, plus the rest, editable by the manager key). Each
+    /// is bounded so one profile cannot make every reader pay for megabytes.
+    function setDescription(Description calldata d) external {
+        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        DiamondStorage.ValidatorProfile storage p = ds.validatorsByManager[msg.sender];
+        require(p.managerKey == msg.sender, "not a registered manager");
+        require(
+            bytes(d.moniker).length <= 70 && bytes(d.domain).length <= 255 && bytes(d.p2pAddress).length <= 255
+                && bytes(d.website).length <= 140 && bytes(d.securityContact).length <= 140
+                && bytes(d.details).length <= 280,
+            "description too long"
+        );
+        _descriptions().byManager[msg.sender] = d;
+        emit ValidatorDescriptionSet(msg.sender, p.operatorKey, d);
+    }
+
+    function description(address managerKey) external view returns (Description memory) {
+        return _descriptions().byManager[managerKey];
+    }
+
+    /// @notice rotateOperatorKey's body: the manager binds its validator to a
+    /// new operator (hot) key.
+    function rotateOperatorKey(address newOperatorKey) external {
+        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        DiamondStorage.ValidatorProfile storage p = ds.validatorsByManager[msg.sender];
+        require(p.managerKey == msg.sender, "not a registered manager");
+        require(newOperatorKey != address(0), "zero operator");
+        require(ds.operatorToManager[newOperatorKey] == address(0), "operator key already bound");
+
+        address old = p.operatorKey;
+        delete ds.operatorToManager[old];
+        p.operatorKey = newOperatorKey;
+        ds.operatorToManager[newOperatorKey] = msg.sender;
+        emit OperatorKeyRotated(msg.sender, old, newOperatorKey);
+    }
+
+    function proposedManager(address managerKey) external view returns (address) {
+        return _handoff().proposed[managerKey];
+    }
+
+    /// @notice AUD-19: the manager role was fixed to the registering key, so a
+    /// validator registered from a key later retired could never be managed
+    /// again. Its manager offers the role to `newManagerKey` (zero withdraws
+    /// the offer); the role moves when that key accepts.
+    function proposeManager(address newManagerKey) external {
+        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        require(ds.validatorsByManager[msg.sender].managerKey == msg.sender, "not a registered manager");
+        require(newManagerKey != msg.sender, "already the manager");
+        _handoff().proposed[msg.sender] = newManagerKey;
+        emit ManagerHandoffProposed(msg.sender, newManagerKey);
+    }
+
+    /// @notice Takes the manager role `oldManagerKey` offered the caller: its
+    /// profile, stake and seat move to the caller, which must manage no other
+    /// validator. Neither key may have an unbonding claim pending, so no claim
+    /// is left behind or applied to the wrong profile. The frozen set names
+    /// managers, so its Validator_Set_ID changes: signatures over the old id
+    /// are redone (hand off just after a block settles).
+    function acceptManager(address oldManagerKey) external {
+        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        Handoff storage h = _handoff();
+        require(msg.sender != address(0) && h.proposed[oldManagerKey] == msg.sender, "no handoff offered to the caller");
+        DiamondStorage.ValidatorProfile storage p = ds.validatorsByManager[oldManagerKey];
+        require(p.managerKey == oldManagerKey, "not a registered manager");
+        require(ds.validatorsByManager[msg.sender].managerKey == address(0), "already a manager");
+        require(
+            ds.pendingUnbonds[oldManagerKey].amount == 0 && ds.pendingUnbonds[msg.sender].amount == 0,
+            "settle the pending unbond first"
+        );
+        delete h.proposed[oldManagerKey];
+
+        ds.validatorsByManager[msg.sender] = p;
+        ds.validatorsByManager[msg.sender].managerKey = msg.sender;
+        ds.operatorToManager[p.operatorKey] = msg.sender;
+        delete ds.validatorsByManager[oldManagerKey];
+        Descriptions storage d = _descriptions();
+        d.byManager[msg.sender] = d.byManager[oldManagerKey];
+        delete d.byManager[oldManagerKey];
+
+        for (uint256 i = 0; i < ds.validatorList.length; i++) {
+            if (ds.validatorList[i] == oldManagerKey) {
+                ds.validatorList[i] = msg.sender;
+                break;
+            }
+        }
+        // The seat keeps its bit; the set's id follows its members.
+        bool seated;
+        for (uint256 i = 0; i < ds.activeSet.length; i++) {
+            if (ds.activeSet[i] == oldManagerKey) {
+                ds.activeSet[i] = msg.sender;
+                seated = true;
+                break;
+            }
+        }
+        if (seated) {
+            ds.validatorSetId = keccak256(abi.encode(block.chainid, address(this), ds.activeSet));
+        }
+        emit ManagerHandedOff(oldManagerKey, msg.sender);
+    }
+}

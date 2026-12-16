@@ -1,0 +1,16 @@
+{
+  "intents": [
+    {
+      "intent": "CHAT_COMPLETION_MOCK",
+      "description": "Local test intent for scripts/haider_scripts/test-epoch-concurrency-e2e.sh's mock miners. A general knowledge or conversational question answerable without live data. Example: \"Why is the sky blue?\" → CHAT_COMPLETION_MOCK."
+    },
+    {
+      "intent": "WEB_SEARCH_MOCK",
+      "description": "Local test intent for scripts/haider_scripts/test-epoch-concurrency-e2e.sh's mock miners. A question that needs current, externally sourced information. Example: \"What is the latest news on the Fed's interest rate decision?\" → WEB_SEARCH_MOCK."
+    },
+    {
+      "intent": "TASK_COMPLETION_MOCK",
+      "description": "Local test intent for scripts/haider_scripts/test-epoch-concurrency-e2e.sh's mock miners. A request to carry out a small, well-defined text task. Example: \"Summarize this paragraph in one sentence.\" → TASK_COMPLETION_MOCK."
+    }
+  ]
+}

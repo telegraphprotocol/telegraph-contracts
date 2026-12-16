@@ -1,0 +1,481 @@
+{
+ "address[]": [
+  "element 20 bytes"
+ ],
+ "bytes32[4096]": [
+  "element 32 bytes"
+ ],
+ "bytes4[]": [
+  "element 4 bytes"
+ ],
+ "string[]": [
+  "element 32 bytes"
+ ],
+ "struct DiamondStorage.AppStorage": [
+  "initialized 0.0 bool",
+  "startChain 1.0 string",
+  "chainId 2.0 uint256",
+  "nonce 3.0 uint256",
+  "nodeStartTime 4.0 uint256",
+  "lastHalvingTime 5.0 uint256",
+  "transactionReward 6.0 uint256",
+  "isValidSigner 7.0 mapping(address => bool)",
+  "signersArr 8.0 address[]",
+  "signers 9.0 mapping(address => struct DiamondStorage.Signer)",
+  "entryFees 10.0 mapping(address => uint256)",
+  "halvingHistory 11.0 mapping(uint256 => struct DiamondStorage.HalvingIntervals)",
+  "totalClaimIntervals 12.0 uint256",
+  "rewardsPerShare 13.0 uint256",
+  "lastRewardsPerShare 14.0 mapping(address => uint256)",
+  "outboundIndex 15.0 uint256",
+  "outboundHistory 16.0 mapping(uint256 => struct DiamondStorage.OutboundTransactions)",
+  "inboundIndex 17.0 uint256",
+  "inboundHistory 18.0 mapping(uint256 => struct DiamondStorage.InboundTransactions)",
+  "signHistory 19.0 mapping(uint256 => mapping(address => bool))",
+  "distributionContract 20.0 address",
+  "priceMapping 21.0 mapping(string => mapping(string => uint256))",
+  "usedHashes 22.0 mapping(bytes32 => bool)",
+  "__retiredAuth 23.0 uint256[9]",
+  "isMainnet 32.0 mapping(string => bool)",
+  "subnetRequestIndex 33.0 uint256",
+  "processedSubnetRequests 34.0 mapping(uint256 => bool)",
+  "userGasBalances 35.0 mapping(address => uint256)",
+  "erc20Allowances 36.0 mapping(address => mapping(address => uint256))",
+  "withdrawalManager 37.0 address",
+  "withdrawalRequested 38.0 mapping(address => bool)",
+  "nodeManagers 39.0 mapping(address => address)",
+  "subnetRequests 40.0 mapping(uint256 => struct DiamondStorage.SubnetRequest)",
+  "minerCounter 41.0 uint256",
+  "minerRecords 42.0 mapping(uint256 => struct DiamondStorage.MinerRecord)",
+  "usedIntentIds 43.0 mapping(bytes32 => bool)",
+  "deregisteredIds 44.0 uint256[]",
+  "balances 45.0 mapping(address => uint256)",
+  "allowances 46.0 mapping(address => mapping(address => uint256))",
+  "totalSupply 47.0 uint256",
+  "_name 48.0 string",
+  "_symbol 49.0 string",
+  "usdcToken 50.0 address",
+  "machinaToken 51.0 address",
+  "escrowBalances 52.0 mapping(address => uint256)",
+  "pendingWithdrawals 53.0 mapping(address => struct DiamondStorage.Withdrawal)",
+  "gasReserve 54.0 mapping(address => uint256)",
+  "gasSubsidyPool 55.0 uint256",
+  "gasUsdcRate 56.0 uint256",
+  "blacklisted 57.0 mapping(address => bool)",
+  "deliveryProcessed 58.0 mapping(bytes32 => bool)",
+  "userDelivered 59.0 mapping(address => uint256)",
+  "epochMerkleRoot 60.0 mapping(uint256 => bytes32)",
+  "epochTotalMachina 61.0 mapping(uint256 => uint256)",
+  "epochTotalUSDC 62.0 mapping(uint256 => uint256)",
+  "epochNetUSDC 63.0 mapping(uint256 => uint256)",
+  "withdrawnAmount 64.0 mapping(bytes32 => uint256)",
+  "minerPayoutAddress 65.0 mapping(bytes32 => address)",
+  "epochSettled 66.0 mapping(uint256 => bool)",
+  "claimedInEpoch 67.0 mapping(uint256 => mapping(bytes32 => bool))",
+  "protocolFeeBasisPoints 68.0 uint256",
+  "epochSwapPrice 69.0 mapping(uint256 => uint256)",
+  "epochUSDCForTWAP 70.0 mapping(uint256 => uint256)",
+  "treasury 71.0 address payable",
+  "validatorsByManager 72.0 mapping(address => struct DiamondStorage.ValidatorProfile)",
+  "operatorToManager 73.0 mapping(address => address)",
+  "validatorList 74.0 address[]",
+  "blsBypassEpochEnabled 75.0 bool",
+  "blsBypassJobEnabled 75.1 bool",
+  "jobCounter 76.0 uint256",
+  "jobBasePrice 77.0 uint256",
+  "jobs 78.0 mapping(uint256 => struct DiamondStorage.Job)",
+  "agentJobs 79.0 mapping(address => uint256[])",
+  "jobOutputHashes 80.0 mapping(uint256 => bytes32)",
+  "swapRouter 81.0 address",
+  "swapSlippageBPS 82.0 uint256",
+  "demandThresholds 83.0 uint256[4]",
+  "demandMultipliers 87.0 uint256[4]",
+  "intentVolume24h 91.0 mapping(bytes32 => uint256)",
+  "volumeOracle 92.0 address",
+  "collectorCounter 93.0 uint256",
+  "collectorRecords 94.0 mapping(uint256 => struct DiamondStorage.CollectorRecord)",
+  "usedCollectorIntentIds 95.0 mapping(bytes32 => bool)",
+  "deregisteredCollectorIds 96.0 uint256[]",
+  "wasmCounter 97.0 uint256",
+  "wasmRecords 98.0 mapping(uint256 => struct DiamondStorage.WasmRecord)",
+  "usedWasmRegistrations 99.0 mapping(bytes32 => bool)",
+  "deregisteredWasmIds 100.0 uint256[]",
+  "intentToEntities 101.0 mapping(bytes32 => uint256[])",
+  "entityIntentId 102.0 mapping(uint256 => bytes32)",
+  "canonicalIntentList 103.0 string[]",
+  "isCanonicalIntentSet 104.0 mapping(bytes32 => bool)",
+  "canonicalIntentIndex 105.0 mapping(bytes32 => uint256)",
+  "canonicalIntentsSeeded 106.0 bool",
+  "intentDescriptions 107.0 mapping(bytes32 => string)",
+  "settlementOracle 108.0 address",
+  "totalEscrowed 109.0 uint256",
+  "totalJobBudget 110.0 uint256",
+  "totalMachinaOwed 111.0 uint256",
+  "agentDebt 112.0 mapping(address => uint256)",
+  "priceSource 113.0 address",
+  "lastSettledEpoch 114.0 uint256",
+  "sigNonces 115.0 mapping(address => uint256)",
+  "pendingUnbonds 116.0 mapping(address => struct DiamondStorage.UnbondRequest)",
+  "epochBlockHash 117.0 mapping(uint256 => bytes32)",
+  "latestEpochBlockHash 118.0 bytes32",
+  "stateSequence 119.0 uint256",
+  "epochStateSequence 120.0 mapping(uint256 => uint256)",
+  "activeSet 121.0 address[]",
+  "validatorSetId 122.0 bytes32",
+  "validatorRegistrationOpen 123.0 bool"
+ ],
+ "struct DiamondStorage.CollectorRecord": [
+  "collector 0.0 address",
+  "intentId 1.0 bytes32",
+  "yamlUrl 2.0 string",
+  "yamlHash 3.0 bytes32",
+  "feeAddress 4.0 address",
+  "active 4.20 bool",
+  "approvedBy 5.0 address"
+ ],
+ "struct DiamondStorage.HalvingIntervals": [
+  "interval 0.0 uint256",
+  "halvingAmount 1.0 uint256"
+ ],
+ "struct DiamondStorage.InboundTransactions": [
+  "amount 0.0 uint256",
+  "sender 1.0 address",
+  "destination 2.0 address",
+  "chain 3.0 string"
+ ],
+ "struct DiamondStorage.Job": [
+  "agent 0.0 address",
+  "createdAt 0.20 uint40",
+  "state 0.25 enum DiamondStorage.JobState",
+  "ringId 0.26 uint48",
+  "callback 1.0 address",
+  "budget 1.20 uint96",
+  "intentId 2.0 bytes32",
+  "minerPayment 3.0 uint128",
+  "protocolFee 3.16 uint128"
+ ],
+ "struct DiamondStorage.Job[4096]": [
+  "element 128 bytes"
+ ],
+ "struct DiamondStorage.MinerRecord": [
+  "miner 0.0 address",
+  "active 0.20 bool",
+  "yamlUrl 1.0 string",
+  "yamlHash 2.0 bytes32",
+  "intentId 3.0 bytes32",
+  "feeAddress 4.0 address",
+  "minPriceUsdc 4.20 uint96",
+  "supportedIntents 5.0 string[]"
+ ],
+ "struct DiamondStorage.OutboundTransactions": [
+  "sender 0.0 address",
+  "feeAmount 1.0 uint256",
+  "destination 2.0 address",
+  "chain 3.0 string",
+  "preferredNode 4.0 string",
+  "OPCode 5.0 string"
+ ],
+ "struct DiamondStorage.Signer": [
+  "domain 0.0 string",
+  "moniker 1.0 string",
+  "signerTime 2.0 uint256"
+ ],
+ "struct DiamondStorage.SubnetRequest": [
+  "sender 0.0 address",
+  "subnetId 1.0 uint256",
+  "endpoint 2.0 string",
+  "callbackContract 3.0 address",
+  "timestamp 4.0 uint256",
+  "processed 5.0 bool"
+ ],
+ "struct DiamondStorage.UnbondRequest": [
+  "amount 0.0 uint256",
+  "unlockTime 1.0 uint256"
+ ],
+ "struct DiamondStorage.ValidatorProfile": [
+  "managerKey 0.0 address",
+  "operatorKey 1.0 address",
+  "blsPubkey 2.0 bytes",
+  "stakedMachina 3.0 uint256",
+  "active 4.0 bool"
+ ],
+ "struct DiamondStorage.WasmRecord": [
+  "author 0.0 address",
+  "intentId 1.0 bytes32",
+  "wasmHash 2.0 bytes32",
+  "wasmUrl 3.0 string",
+  "intent 4.0 string",
+  "active 5.0 bool",
+  "bondAmount 6.0 uint256",
+  "feeAddress 7.0 address",
+  "wasmRunnableUrl 8.0 string"
+ ],
+ "struct DiamondStorage.Withdrawal": [
+  "amount 0.0 uint256",
+  "unlockTime 1.0 uint256",
+  "unlockSequence 2.0 uint256"
+ ],
+ "struct LibBounds.Layout": [
+  "set 0.0 bool",
+  "maxDemandMultiplierBps 0.1 uint32",
+  "maxGasRefundPrice 0.5 uint64",
+  "maxJobBasePrice 0.13 uint64",
+  "minMinerBps 0.21 uint16"
+ ],
+ "struct LibDiamond.DiamondStorage": [
+  "selectorToFacetAndPosition 0.0 mapping(bytes4 => struct LibDiamond.FacetAddressAndPosition)",
+  "facetFunctionSelectors 1.0 mapping(address => struct LibDiamond.FacetFunctionSelectors)",
+  "facetAddresses 2.0 address[]",
+  "supportedInterfaces 3.0 mapping(bytes4 => bool)",
+  "contractOwner 4.0 address",
+  "pendingOwner 5.0 address"
+ ],
+ "struct LibDiamond.FacetAddressAndPosition": [
+  "facetAddress 0.0 address",
+  "functionSelectorPosition 0.20 uint16"
+ ],
+ "struct LibDiamond.FacetFunctionSelectors": [
+  "functionSelectors 0.0 bytes4[]",
+  "facetAddressPosition 1.0 uint16"
+ ],
+ "struct LibEntitlement.Layout": [
+  "current 0.0 struct LibEntitlement.Roots",
+  "publishedEpoch 8.0 uint256",
+  "published 9.0 bool",
+  "minerWithdrawn 10.0 mapping(uint256 => uint256)",
+  "evaluatorWithdrawn 11.0 mapping(address => uint256)",
+  "minerClaimed 12.0 uint256",
+  "evaluatorClaimed 13.0 uint256",
+  "proposedAt 14.0 mapping(uint256 => uint64)",
+  "activationDelay 15.0 uint64",
+  "vetoed 16.0 mapping(uint256 => bool)",
+  "publishedSequence 17.0 uint256",
+  "vetoedThroughSequence 18.0 uint256"
+ ],
+ "struct LibEntitlement.Roots": [
+  "minerRoot 0.0 bytes32",
+  "minerTotal 1.0 uint256",
+  "minerToTreasury 2.0 uint256",
+  "evaluatorRoot 3.0 bytes32",
+  "evaluatorTotal 4.0 uint256",
+  "evaluatorToTreasury 5.0 uint256",
+  "canonicalEvaluatorRoot 6.0 bytes32",
+  "blockDataRoot 7.0 bytes32"
+ ],
+ "struct LibEpochMeta.Layout": [
+  "meta 0.0 mapping(uint256 => struct LibEpochMeta.Meta)"
+ ],
+ "struct LibEpochMeta.Meta": [
+  "totalUSDC 0.0 uint96",
+  "netUSDC 0.12 uint96",
+  "stateSequence 0.24 uint64"
+ ],
+ "struct LibEscrowBond.Layout": [
+  "attester 0.0 address"
+ ],
+ "struct LibGasRefund.Layout": [
+  "maxGasPrice 0.0 uint256",
+  "overhead 1.0 uint32"
+ ],
+ "struct LibIntentCatalog.Layout": [
+  "prefixes 0.0 mapping(bytes32 => struct LibIntentCatalog.Prefix)",
+  "prefixList 1.0 string[]",
+  "specs 2.0 mapping(bytes32 => struct LibIntentCatalog.Spec)",
+  "proposals 3.0 mapping(bytes32 => struct LibIntentCatalog.Proposal)",
+  "proposalUsd 4.0 uint64",
+  "keepBondOnReject 4.8 bool",
+  "intentKinds 5.0 mapping(bytes32 => uint8)",
+  "registerIntentUsd 6.0 uint64",
+  "creator 7.0 mapping(bytes32 => address)",
+  "creatorBond 8.0 mapping(bytes32 => uint256)",
+  "specOwner 9.0 mapping(bytes32 => bytes32)",
+  "specOf 10.0 mapping(bytes32 => bytes32)",
+  "createdAt 11.0 mapping(bytes32 => uint64)",
+  "version 12.0 mapping(bytes32 => uint32)",
+  "specAt 13.0 mapping(bytes32 => mapping(uint32 => struct LibIntentCatalog.Spec))",
+  "descriptionAt 14.0 mapping(bytes32 => mapping(uint32 => string))",
+  "suspended 15.0 mapping(bytes32 => bool)",
+  "bootstrapEvaluator 16.0 mapping(bytes32 => bool)"
+ ],
+ "struct LibIntentCatalog.Prefix": [
+  "kind 0.0 uint8",
+  "index 1.0 uint256"
+ ],
+ "struct LibIntentCatalog.Proposal": [
+  "proposer 0.0 address",
+  "bond 1.0 uint256",
+  "description 2.0 string",
+  "spec 3.0 struct LibIntentCatalog.Spec"
+ ],
+ "struct LibIntentCatalog.Spec": [
+  "comparatorCode 0.0 uint8",
+  "toleranceBps 0.1 uint32",
+  "scale 0.5 uint64",
+  "questionKeys 1.0 string[]",
+  "questionTemplate 2.0 string",
+  "label 3.0 string",
+  "fusion 4.0 string",
+  "responseFormat 5.0 string",
+  "truthParams 6.0 string"
+ ],
+ "struct LibJobRing.Layout": [
+  "ring 0.0 struct DiamondStorage.Job[4096]",
+  "outputs 16384.0 bytes32[4096]",
+  "status 20480.0 mapping(uint256 => uint256)"
+ ],
+ "struct LibLedger.Account": [
+  "deposited 0.0 uint64",
+  "withdrawn 0.8 uint64",
+  "requested 0.16 uint64",
+  "requestedAt 0.24 uint32",
+  "bondNonce 0.28 uint32"
+ ],
+ "struct LibLedger.Layout": [
+  "totalDeposited 0.0 uint64",
+  "totalWithdrawn 0.8 uint64",
+  "x402Applied 0.16 uint64",
+  "activeSeq 0.24 uint64",
+  "chargeCap 1.0 uint64",
+  "guardian 1.8 address",
+  "ring 2.0 mapping(uint256 => struct LibLedger.Root)",
+  "accounts 3.0 mapping(address => struct LibLedger.Account)",
+  "limits 4.0 mapping(address => struct LibLedger.Limit)"
+ ],
+ "struct LibLedger.Limit": [
+  "current 0.0 uint64",
+  "lenient 0.8 uint64",
+  "until 0.16 uint40",
+  "sawZero 0.21 bool"
+ ],
+ "struct LibLedger.Root": [
+  "tree 0.0 bytes32",
+  "charged 1.0 uint64",
+  "credited 1.8 uint64",
+  "x402Booked 1.16 uint64",
+  "count 1.24 uint32",
+  "cutoff 1.28 uint32",
+  "acceptedAt 2.0 uint40",
+  "epochId 2.5 uint40",
+  "seq 2.10 uint64"
+ ],
+ "struct LibMinerBond.Layout": [
+  "params 0.0 struct LibMinerBond.Params",
+  "usd 1.0 mapping(uint256 => uint256)",
+  "usdc 2.0 mapping(uint256 => uint256)",
+  "released 3.0 mapping(address => uint256)",
+  "unlockAt 4.0 mapping(address => uint64)",
+  "total 5.0 uint256",
+  "adapterUsd 6.0 uint64",
+  "contributorUsd 6.8 uint64",
+  "contributorUsdc 7.0 mapping(address => uint256)",
+  "minerIntents 8.0 mapping(address => uint256)",
+  "minerUsd 9.0 mapping(address => uint256)",
+  "minerUsdc 10.0 mapping(address => uint256)",
+  "countedIntents 11.0 mapping(uint256 => uint256)",
+  "adapterUsdc 12.0 mapping(uint256 => uint256)",
+  "unlocked 13.0 mapping(address => uint256)"
+ ],
+ "struct LibMinerBond.Params": [
+  "baseUsd 0.0 uint64",
+  "additionalUsd 0.8 uint64",
+  "bulkUsd 0.16 uint64",
+  "fullPriceIntents 0.24 uint32",
+  "releaseDelay 0.28 uint32"
+ ],
+ "struct LibMinerIndex.Layout": [
+  "byIntentId 0.0 mapping(bytes32 => uint256)",
+  "offer 1.0 mapping(uint256 => address)"
+ ],
+ "struct LibParams.Layout": [
+  "set 0.0 bool",
+  "version 0.1 uint8",
+  "params 1.0 struct LibParams.Params"
+ ],
+ "struct LibParams.Params": [
+  "withdrawBlocks 0.0 uint32",
+  "withdrawFallback 0.4 uint32",
+  "jobCancelDelay 0.8 uint32",
+  "jobCallbackGas 0.12 uint32",
+  "unbondPeriod 0.16 uint32",
+  "minerMinPriceUsdc 0.20 uint64",
+  "validatorMinStakeUsd 1.0 uint64",
+  "validatorBps 1.8 uint16",
+  "evaluatorBps 1.10 uint16",
+  "adapterBps 1.12 uint16"
+ ],
+ "struct LibPause.Layout": [
+  "paused 0.0 bool"
+ ],
+ "struct LibProtocolFees.Layout": [
+  "owed 0.0 uint256"
+ ],
+ "struct LibRegistrationAuth.Layout": [
+  "approver 0.0 address",
+  "used 1.0 mapping(bytes32 => bool)",
+  "migrationClosed 2.0 bool",
+  "removedIntents 3.0 mapping(bytes32 => bool)"
+ ],
+ "struct LibRevenue.JobRange": [
+  "start 0.0 uint128",
+  "end 0.16 uint128"
+ ],
+ "struct LibRevenue.Layout": [
+  "periods 0.0 struct LibRevenue.Period[]",
+  "queuedJobs 1.0 struct LibRevenue.QueuedJob[]",
+  "jobsFolded 2.0 uint256",
+  "pendingJobUSDC 3.0 uint256",
+  "epochJobs 4.0 mapping(uint256 => struct LibRevenue.JobRange)",
+  "pendingRepaidUSDC 5.0 uint256",
+  "periodRepaid 6.0 mapping(uint256 => uint256)",
+  "minerIn 7.0 uint256",
+  "evaluatorIn 8.0 uint256",
+  "unclaimed 9.0 uint256"
+ ],
+ "struct LibRevenue.Period": [
+  "epochId 0.0 uint40",
+  "usdc 0.5 uint72",
+  "toMiners 0.14 uint72",
+  "toEvaluators 0.23 uint72"
+ ],
+ "struct LibRevenue.Period[]": [
+  "element 32 bytes"
+ ],
+ "struct LibRevenue.QueuedJob": [
+  "jobId 0.0 uint48",
+  "miner 0.6 address",
+  "usdc 0.26 uint48"
+ ],
+ "struct LibRevenue.QueuedJob[]": [
+  "element 32 bytes"
+ ],
+ "struct LibSettlementPace.Layout": [
+  "minSpacing 0.0 uint64",
+  "lastAcceptedAt 0.8 uint64"
+ ],
+ "struct LibValidatorHandoffOps.Description": [
+  "moniker 0.0 string",
+  "domain 1.0 string",
+  "p2pAddress 2.0 string",
+  "website 3.0 string",
+  "securityContact 4.0 string",
+  "details 5.0 string"
+ ],
+ "struct LibValidatorHandoffOps.Descriptions": [
+  "byManager 0.0 mapping(address => struct LibValidatorHandoffOps.Description)"
+ ],
+ "struct LibValidatorHandoffOps.Handoff": [
+  "proposed 0.0 mapping(address => address)"
+ ],
+ "struct LibWasmIndex.Layout": [
+  "intentToWasms 0.0 mapping(bytes32 => uint256[])"
+ ],
+ "uint256[4]": [
+  "element 32 bytes"
+ ],
+ "uint256[9]": [
+  "element 32 bytes"
+ ],
+ "uint256[]": [
+  "element 32 bytes"
+ ]
+}

@@ -1,0 +1,81 @@
+{
+  "psr": [
+    {
+      "minerRoot": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "minerTotal": "0",
+      "minerToTreasury": "0",
+      "evaluatorRoot": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "evaluatorTotal": "0",
+      "evaluatorToTreasury": "0",
+      "canonicalEvaluatorRoot": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "blockDataRoot": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "expected": "0xabdd9e63b1564ded8627f20a54a58b517a2ac8ac13ee62fef0bfb06c1c1ae865"
+    },
+    {
+      "minerRoot": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "minerTotal": "19170804472538770952",
+      "minerToTreasury": "19170804472538770953",
+      "evaluatorRoot": "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "evaluatorTotal": "100000000000000000000",
+      "evaluatorToTreasury": "1340000000000000000000",
+      "canonicalEvaluatorRoot": "0x4444444444444444444444444444444444444444444444444444444444444444",
+      "blockDataRoot": "0x7777777777777777777777777777777777777777777777777777777777777777",
+      "expected": "0x8608dc4e145b37b6e8fa448f0145a7fb42b719f6fe18efe114162786895310fb"
+    }
+  ],
+  "minerLeaves": [
+    {
+      "registrationId": 1,
+      "lifetime": "1",
+      "expected": "0x66b32740ad8041bcc3b909c72d7e1afe60094ec55e3cde329b4b3a28501d826c"
+    },
+    {
+      "registrationId": 11,
+      "lifetime": "13419563130777139666",
+      "expected": "0xf9dc99d769017981c5d5c6153d3c38fa734175da446b5e9c6caf9506aac3d221"
+    },
+    {
+      "registrationId": 18446744073709551615,
+      "lifetime": "21000000000000000000000000",
+      "expected": "0xe2afeb73cd4fdb6db8e46548a105e180b6fb27da08be17dd878b509000c57247"
+    }
+  ],
+  "accountLeaves": [
+    {
+      "account": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "lifetime": "4320000000000000000000",
+      "expected": "0xc77c7cb1843526a85afcba386b4e68251fece055379a9b454450ce3f5210a63e"
+    },
+    {
+      "account": "0x000000000000000000000000000000000000E7A1",
+      "lifetime": "100000000000000000000",
+      "expected": "0x3e709d5f464be48c0bdbb21c89ed2210003245598c96238ca3536997487088b4"
+    }
+  ],
+  "minerTree": {
+    "registrationIds": [
+      11,
+      12,
+      34
+    ],
+    "lifetimes": [
+      "13419563130777139666",
+      "5751241341761631285",
+      "7"
+    ],
+    "root": "0x8b7d52ce26b2b39ffcea0eb0b82dc851ff979f9f4f4c19ab1288b9edda60be30",
+    "proofs": [
+      [
+        "0x56cc5f7081ca1b4a758d6a2702b1940f7e4b7da9d7f06efb9c4da36b9764ee17",
+        "0x1fc101db1210326880b166a2e508a56ea041e12ce3fb53520f21ce345d401acc"
+      ],
+      [
+        "0xf9dc99d769017981c5d5c6153d3c38fa734175da446b5e9c6caf9506aac3d221",
+        "0x1fc101db1210326880b166a2e508a56ea041e12ce3fb53520f21ce345d401acc"
+      ],
+      [
+        "0x37a2fca789a39997b60734f331700df1d83bb46a8cf7355ca1080df2e16de8c8"
+      ]
+    ]
+  }
+}

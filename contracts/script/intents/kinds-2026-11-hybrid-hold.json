@@ -1,0 +1,266 @@
+{
+ "_comment": "Every intent that becomes hybrid. Apply once a hybrid scoring module can serve it: modules register on a prefix, which keeps its kind, so a per-intent hybrid has no module yet. 7 of them also have live judgment adapters, which stop scoring when the kind changes. 2026-11-04: CONTENT_EXTRACTION and ENTITY_EXTRACTION join; SHIP_RATE_ETA moves to the deterministic hold.",
+ "kinds": [
+  {
+   "intent": "B2B_IDENTITY_ENRICHMENT_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "CARRIER_SERVICEABILITY_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "CODE_GENERATION_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "CONTENT_EXTRACTION_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "DOCUMENT_AUTHENTICITY_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "EMAIL_SECURITY_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "ENTITY_EXTRACTION_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "EVENT_OUTCOME_RESOLUTION_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "FACT_CHECK_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "FARE_RULE_VERIFY_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "OPTIMAL_EXECUTION_ROUTE_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "PLAGIARISM_DETECTION_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "PRODUCT_AUTHENTICITY_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "RETURN_POLICY_VERIFY_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "SPEECH_TO_TEXT_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "STORM_ALERT_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "THREAT_IP_REPUTATION_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "URL_SAFE_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "VENDOR_VERIFY_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "VULNERABILITY_TRIAGE_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "WASH_TRADING_DETECTION_GENERAL",
+   "kind": 2,
+   "was": 3
+  },
+  {
+   "intent": "WEATHER_FORECAST_VERIFY_GENERAL",
+   "kind": 2,
+   "was": 3
+  }
+ ],
+ "intents": [
+  {
+   "intent": "EMAIL_SECURITY_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "google.com DMARC",
+     "google.com SPF",
+     "example.invalid DMARC"
+    ],
+    "questionTemplate": "Does {key} have a published record in public DNS?",
+    "label": "EMAIL_SECURITY record published",
+    "responseFormat": "{\"fields\":[{\"name\":\"lookup_ok\",\"description\":\"Whether the DNS {type} lookup for {name} succeeded: DNS Status 0 (NOERROR) means yes, any other status means no\",\"type\":\"bool\",\"true_when\":[\"0\",\"NOERROR\"],\"false_when\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"FORMERR\",\"SERVFAIL\",\"NXDOMAIN\",\"NOTIMP\",\"REFUSED\"],\"scored\":true}],\"inputs\":[{\"name\":\"domain\",\"description\":\"Email domain\",\"type\":\"string\"},{\"name\":\"record_type\",\"description\":\"DNS record type to look up, e.g. MX or TXT\",\"type\":\"string\"}]}",
+    "truthParams": "{}",
+    "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}"
+   }
+  },
+  {
+   "intent": "EVENT_OUTCOME_RESOLUTION_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "Argentina won the 2022 FIFA World Cup final",
+     "France won the 2022 FIFA World Cup final"
+    ],
+    "questionTemplate": "Did this settled event resolve yes: {key}?",
+    "label": "EVENT_OUTCOME_RESOLUTION resolved yes",
+    "responseFormat": "{\"fields\":[{\"name\":\"event\",\"description\":\"The event or question being resolved\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"outcome\",\"description\":\"Resolved outcome\",\"type\":\"enum\",\"allowed\":[\"yes\",\"no\",\"unresolved\"],\"processed\":true},{\"name\":\"resolved_yes\",\"description\":\"Whether the event resolved YES (happened / passed / won)\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"1\"],\"false_when\":[\"false\",\"no\",\"0\"],\"scored\":true},{\"name\":\"winner\",\"description\":\"The winner's name, when the event has one\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"resolved_at\",\"description\":\"Date or time the outcome was settled\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"sources\",\"description\":\"URLs or names of the sources the answer cites\",\"type\":\"list\",\"off_chain\":true}],\"inputs\":[{\"name\":\"event\",\"description\":\"The event or question to resolve\",\"type\":\"string\"}]}",
+    "truthParams": "{}",
+    "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}"
+   }
+  },
+  {
+   "intent": "OPTIMAL_EXECUTION_ROUTE_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 100,
+    "scale": 1,
+    "questionKeys": [
+     "1 WETH to USDC on Ethereum"
+    ],
+    "questionTemplate": "What is the best quoted output for swapping {key}, in USDC base units?",
+    "label": "OPTIMAL_EXECUTION_ROUTE best quoted output",
+    "responseFormat": "{\"fields\":[{\"name\":\"amount_out\",\"description\":\"Amount of USDC received for selling exactly 1 ETH (1000000000000000000 wei) on Ethereum mainnet, in USDC base units (1 USDC = 1000000)\",\"type\":\"number\",\"unit\":\"USDC base units (6 decimals)\",\"unit_aliases\":{\"USDC\":1000000},\"range\":[100000000,100000000000],\"scored\":true,\"decimals\":0}],\"inputs\":[{\"name\":\"pair\",\"description\":\"Swap to route: sell exactly 1 ETH for USDC on Ethereum\",\"type\":\"enum\",\"allowed\":[\"ETH/USDC\"]}]}",
+    "truthParams": "{}",
+    "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}"
+   }
+  },
+  {
+   "intent": "PRODUCT_AUTHENTICITY_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "GTIN 3017620422003",
+     "GTIN 0000000000000"
+    ],
+    "questionTemplate": "Is {key} a product registered in a public product registry such as Open Food Facts?",
+    "label": "PRODUCT_AUTHENTICITY registered GTIN",
+    "responseFormat": "{\"fields\":[{\"name\":\"product\",\"description\":\"The product checked\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"verdict\",\"description\":\"Authenticity verdict\",\"type\":\"enum\",\"allowed\":[\"Authentic\",\"Likely authentic\",\"Likely counterfeit\",\"Counterfeit\",\"Inconclusive\"],\"processed\":true},{\"name\":\"authentic\",\"description\":\"Whether the product is judged authentic\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"authentic\",\"genuine\"],\"false_when\":[\"false\",\"no\",\"0\",\"not authentic\",\"counterfeit\",\"fake\",\"likely counterfeit\"],\"scored\":true},{\"name\":\"evidence\",\"description\":\"Evidence behind the verdict\",\"type\":\"list\",\"off_chain\":true}],\"inputs\":[{\"name\":\"product\",\"description\":\"Product, serial number or listing\",\"type\":\"string\"}]}",
+    "truthParams": "{}",
+    "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}"
+   }
+  },
+  {
+   "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "Banco Nacional de Cuba",
+     "Vladimir Vladimirovich Putin",
+     "Microsoft Corporation"
+    ],
+    "questionTemplate": "Is {key} listed on the OFAC SDN list?",
+    "label": "SANCTIONS_SCREENING_MATCH OFAC SDN listing",
+    "responseFormat": "{\"fields\":[{\"name\":\"name\",\"description\":\"The person or entity screened\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"matched\",\"description\":\"Whether the name matched a sanctions-list entry\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"match\",\"matched\",\"1\"],\"false_when\":[\"false\",\"no\",\"0\",\"no match\",\"not matched\",\"clear\"],\"scored\":true},{\"name\":\"matches\",\"description\":\"Matching sanctions-list entries\",\"type\":\"list\",\"off_chain\":true},{\"name\":\"lists\",\"description\":\"Sanctions lists checked or matched (e.g. OFAC SDN)\",\"type\":\"list\",\"off_chain\":true},{\"name\":\"match_score\",\"description\":\"Best fuzzy-match score, 0 to 1\",\"type\":\"number\",\"unit\":\"fraction (0-1)\",\"range\":[0,1],\"decimals\":6,\"off_chain\":true}],\"inputs\":[{\"name\":\"name\",\"description\":\"Person or entity name\",\"type\":\"string\"}]}",
+    "truthParams": "{}",
+    "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}"
+   }
+  },
+  {
+   "intent": "VENDOR_VERIFY_GENERAL",
+   "spec": {
+    "comparatorCode": 3,
+    "toleranceBps": 0,
+    "scale": 1,
+    "questionKeys": [
+     "VAT number IE6388047V",
+     "VAT number DE000000000"
+    ],
+    "questionTemplate": "Is {key} a valid EU VAT registration in VIES?",
+    "label": "VENDOR_VERIFY VIES VAT valid",
+    "responseFormat": "{\"fields\":[{\"name\":\"vendor\",\"description\":\"The vendor or company checked\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"vat_number\",\"description\":\"VAT or tax identifier checked\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"valid\",\"description\":\"Whether the vendor's registration / VAT number is valid (not whether the vendor is sanctioned or flagged)\",\"type\":\"bool\",\"true_when\":[\"true\",\"yes\",\"valid\",\"1\"],\"false_when\":[\"false\",\"no\",\"0\",\"invalid\"],\"scored\":true},{\"name\":\"registered_name\",\"description\":\"Registered legal name\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"registered_address\",\"description\":\"Registered address\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"vendor\",\"description\":\"Vendor or company\",\"type\":\"string\"},{\"name\":\"vat_number\",\"description\":\"VAT or tax identifier\",\"type\":\"string\"}]}",
+    "truthParams": "{}",
+    "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}"
+   }
+  },
+  {
+   "intent": "VULNERABILITY_TRIAGE_GENERAL",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 300,
+    "scale": 10,
+    "questionKeys": [
+     "CVE-2021-44228",
+     "CVE-2024-3094",
+     "CVE-2014-0160"
+    ],
+    "questionTemplate": "What is the CVSS v3 base score of {key}?",
+    "label": "VULNERABILITY_TRIAGE CVSS base score",
+    "responseFormat": "{\"fields\":[{\"name\":\"cvss_base_score\",\"description\":\"CVSS v3.1 base score (0.0 to 10.0) of vulnerability {key}, the NVD primary score (not an EPSS probability or percentile)\",\"type\":\"number\",\"unit\":\"CVSS score (0-10)\",\"range\":[0,10],\"scored\":true,\"decimals\":6}],\"inputs\":[{\"name\":\"cve_id\",\"description\":\"CVE identifier\",\"type\":\"string\"}]}",
+    "truthParams": "{}",
+    "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}"
+   }
+  },
+  {
+   "intent": "WEATHER_FORECAST_VERIFY_GENERAL",
+   "spec": {
+    "comparatorCode": 1,
+    "toleranceBps": 15,
+    "scale": 10,
+    "questionKeys": [
+     "London on 2026-10-01",
+     "Lisbon on 2026-10-01",
+     "Tokyo on 2026-10-01"
+    ],
+    "questionTemplate": "What was the observed maximum air temperature in {key}, in degrees Celsius?",
+    "label": "WEATHER_FORECAST_VERIFY observed maximum",
+    "responseFormat": "{\"fields\":[{\"name\":\"location\",\"description\":\"The place the recorded weather is for\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"date\",\"description\":\"The past date verified\",\"type\":\"date\",\"off_chain\":true},{\"name\":\"temp_max_c\",\"description\":\"Recorded high temperature on that date, degrees Celsius\",\"type\":\"number\",\"unit\":\"degrees Celsius\",\"range\":[-90,60],\"scored\":true,\"decimals\":6},{\"name\":\"temp_min_c\",\"description\":\"Recorded low temperature on that date, degrees Celsius\",\"type\":\"number\",\"unit\":\"degrees Celsius\",\"range\":[-90,60],\"decimals\":6},{\"name\":\"precipitation_mm\",\"description\":\"Recorded precipitation on that date, millimetres\",\"type\":\"number\",\"unit\":\"mm\",\"range\":[0,2000],\"decimals\":6},{\"name\":\"condition\",\"description\":\"Recorded weather condition\",\"type\":\"string\",\"off_chain\":true}],\"inputs\":[{\"name\":\"location\",\"description\":\"City or place name\",\"type\":\"string\"},{\"name\":\"date\",\"description\":\"Past date to verify\",\"type\":\"date\"}]}",
+    "truthParams": "{}",
+    "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}"
+   }
+  }
+ ]
+}

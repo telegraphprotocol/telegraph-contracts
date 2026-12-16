@@ -1,0 +1,24 @@
+{
+ "_comment": "ONCHAIN_METRIC_VERIFY_GENERAL schema update (2026-11-12): appends optional chain and metric inputs (defaults ethereum, balance) and an off-chain tx_count field; self-describing question keys; description narrowed to what it checks. Kind unchanged (deterministic). Run with ApplyIntentKinds after kinds-2026-11.json, -03 and -04.",
+ "kinds": [],
+ "intents": [
+  {
+   "intent": "ONCHAIN_METRIC_VERIFY_GENERAL",
+   "description": "Query asks for one address's native-coin balance (ETH, POL) or its transaction count (nonce) at a stated block on ethereum, polygon or arbitrum. The block number is what distinguishes it. Example: \"What was the ETH balance of 0xd8dA...6045 at block 23000000 on ethereum?\" → ONCHAIN_METRIC_VERIFY_GENERAL. Not: \"What was the status of transaction 0xabc...?\" (a transaction lookup) → ONCHAIN_TX_LOOKUP_GENERAL. Not: \"What is the balance of vitalik.eth?\" or \"How much USDC does 0xabc... hold?\" (a current or token balance, no block) → WALLET_BALANCE_CHECK_GENERAL.",
+   "spec": {
+    "comparatorCode": 2,
+    "toleranceBps": 5,
+    "scale": 1,
+    "truthParams": "{}",
+    "questionKeys": [
+     "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 on ethereum at block 23000000",
+     "0x00000000219ab540356cBB839Cbe05303d7705Fa on ethereum at block 23000000",
+     "0x742d35Cc6634C0532925a3b844Bc454e4438f44e on ethereum at block 23000000"
+    ],
+    "questionTemplate": "What is the native-coin balance, in Gwei, of address {key}?",
+    "label": "ONCHAIN_METRIC_VERIFY wallet balance at a pinned block",
+    "responseFormat": "{\"fields\":[{\"name\":\"balance_gwei\",\"description\":\"Native-coin balance of {key}, in Gwei (1 ETH or 1 POL = 1000000000 Gwei)\",\"type\":\"number\",\"unit\":\"Gwei\",\"range\":[0,1e+20],\"unit_aliases\":{\"wei\":1e-09,\"ETH\":1000000000.0,\"POL\":1000000000.0,\"MATIC\":1000000000.0},\"user_description\":\"Native-coin balance that answers this request, in Gwei: {query}\",\"scored\":true,\"decimals\":6},{\"name\":\"address\",\"description\":\"The address whose balance is reported\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"block\",\"description\":\"The block the balance was read at\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"chain\",\"description\":\"The chain the balance is on\",\"type\":\"string\",\"off_chain\":true},{\"name\":\"tx_count\",\"description\":\"Transactions the address has sent up to that block (its nonce)\",\"type\":\"integer\",\"range\":[0,1000000000000.0],\"user_description\":\"Transactions sent by the address (its nonce) that answers this request: {query}\",\"off_chain\":true}],\"inputs\":[{\"name\":\"address\",\"description\":\"Wallet address\",\"type\":\"string\"},{\"name\":\"block\",\"description\":\"Block number to read the balance at\",\"type\":\"integer\",\"range\":[0,1000000000000]},{\"name\":\"chain\",\"description\":\"Chain to read: ethereum (mainnet), polygon (PoS) or arbitrum (One)\",\"type\":\"enum\",\"allowed\":[\"ethereum\",\"polygon\",\"arbitrum\"],\"optional\":true,\"default\":\"ethereum\"},{\"name\":\"metric\",\"description\":\"What to read for the address at the block: balance (native-coin balance, in Gwei) or tx_count (its nonce)\",\"type\":\"enum\",\"allowed\":[\"balance\",\"tx_count\"],\"optional\":true,\"default\":\"balance\"}]}"
+   }
+  }
+ ]
+}

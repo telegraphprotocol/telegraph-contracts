@@ -1,0 +1,11 @@
+{
+ "_comment": "2026-11-04 (Ahmed): CODE_PATCH_VERIFY_GENERAL becomes judgment. It had no spec, so as deterministic its ranking was frozen. Apply with ApplyIntentKinds.",
+ "kinds": [
+  {
+   "intent": "CODE_PATCH_VERIFY_GENERAL",
+   "kind": 3,
+   "was": 1
+  }
+ ],
+ "intents": []
+}

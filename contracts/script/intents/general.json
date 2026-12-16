@@ -1,0 +1,312 @@
+{
+  "intents": [
+    {
+      "intent": "STORM_ALERT_GENERAL",
+      "description": "Query names a specific, resolvable location and asks specifically about active or upcoming storm systems, high winds, or disruption risk from severe weather there — not general current conditions. Example: \"Is there a hurricane warning in effect for Miami, Florida right now?\" → STORM_ALERT_GENERAL. Not: a question with no resolvable location, even if it uses risk/disruption-sounding words like 'high,' 'surge,' or 'glitch' → do not route to STORM_ALERT_GENERAL just on word-shape; use CHAT_COMPLETION_GENERAL or WEB_SEARCH_GENERAL."
+    },
+    {
+      "intent": "WEATHER_FORECAST_GENERAL",
+      "description": "Query names a specific, resolvable location and asks for FUTURE weather conditions over a stated time window (e.g. 'next 24 hours'), not current conditions. Example: \"What is the 24-hour weather forecast for Reykjavik, Iceland, including temperature, precipitation probability, and wind speed?\" → WEATHER_FORECAST_GENERAL. Not: \"Polygon fees felt high yesterday. What are they at now?\" (no location, this is a blockchain network fee question, not weather) → GAS_PRICE_GENERAL. Not: \"Will the US GPS glitch recur this year?\" or \"Will .name domain sales surge?\" (no resolvable location, no weather content) → CHAT_COMPLETION_GENERAL or WEB_SEARCH_GENERAL. A 'yesterday vs now' or 'will X happen' sentence shape alone is NOT evidence of a weather question. The location and the atmospheric/fee/subject-matter content are what matter, not the tense."
+    },
+    {
+      "intent": "AI_TEXT_DETECTION_GENERAL",
+      "description": "Query provides a specific block of text and asks whether it was written by an AI or a human. The user must supply actual text content to analyze — a question that merely asks about AI detection conceptually (without providing text to analyze) is not this intent. Example: \"Here's a paragraph: '...'. Was this written by an AI or a human?\" → AI_TEXT_DETECTION_GENERAL. Not: \"How do AI text detectors work?\" (asks about the method conceptually, no text supplied to analyze) → CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "TEXT_GENERATION_GENERAL",
+      "description": "Query asks for free-form written output for a described task — drafting, rewriting, summarising or composing text. Prefer CHAT_COMPLETION_GENERAL when the user simply wants an answer rather than produced text. Example: \"Write a short poem about autumn.\" or \"Rewrite this paragraph to sound more formal.\" → TEXT_GENERATION_GENERAL. Not: \"What makes a good poem?\" (wants an answer/explanation, not produced text) → CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "TWITTER_SEARCH_GENERAL",
+      "description": "Query asks to search posts, accounts or discussion on X/Twitter specifically. A question that merely mentions Twitter as a topic does not qualify — the user must want results from the platform. Example: \"What are people saying about the new iPhone launch on X/Twitter?\" → TWITTER_SEARCH_GENERAL. Not: \"Is Twitter/X profitable as a company?\" (Twitter is the subject, not the source to search) → CHAT_COMPLETION_GENERAL or WEB_SEARCH_GENERAL."
+    },
+    {
+      "intent": "RESEARCH_SYNTHESIS_GENERAL",
+      "description": "Query asks to gather findings across multiple sources and synthesise them into a combined answer or summary, rather than returning a single fact or a list of links. Example: \"Summarize what the latest studies say about coffee's effect on longevity, across multiple sources.\" → RESEARCH_SYNTHESIS_GENERAL. Not: \"What's one study that looked at coffee and longevity?\" (wants a single source/fact, not a synthesis) → RESEARCH_QUERY_GENERAL or WEB_SEARCH_GENERAL."
+    },
+    {
+      "intent": "FACT_CHECK_GENERAL",
+      "description": "Query supplies a specific claim or statement and asks whether it is true, with supporting evidence. A general knowledge question is CHAT_COMPLETION_GENERAL — this intent requires a checkable claim. Example: \"Is it true that drinking coffee stunts your growth? Verify this claim.\" → FACT_CHECK_GENERAL. Not: \"Does coffee have any health effects?\" (open-ended question, not a specific claim to verify) → CHAT_COMPLETION_GENERAL or WEB_SEARCH_GENERAL."
+    },
+    {
+      "intent": "TEXT_AUTHENTICITY_CHECK_GENERAL",
+      "description": "Query supplies a block of text and asks whether it is genuine, original, or machine-generated. Where the user explicitly asks about AI authorship, prefer AI_TEXT_DETECTION_GENERAL. Example: \"Here's an essay: '...'. Is this original writing or was it copied/plagiarized from somewhere else?\" → TEXT_AUTHENTICITY_CHECK_GENERAL. Not: \"Here's a paragraph: '...'. Was this written by an AI or a human?\" (explicitly asks about AI authorship) → AI_TEXT_DETECTION_GENERAL."
+    },
+    {
+      "intent": "FINANCIAL_DATA_GENERAL",
+      "description": "Query asks for market data, company fundamentals, or financial statistics beyond a single quoted price. Example: \"Give the market cap and 24h trading volume for token X on base.\" or \"What is Apple's P/E ratio and revenue growth this quarter?\" → FINANCIAL_DATA_GENERAL. Not: \"What is the price of token X?\" or \"What is Apple's share price?\" alone (single quoted price) → CRYPTO_PRICE_USD or STOCK_PRICE_US_EQUITY."
+    },
+    {
+      "intent": "IP_GEOLOCATION_GENERAL",
+      "description": "Query supplies an IP address and asks where it is located geographically. For abuse history, use THREAT_INTELLIGENCE_INDICATOR. Example: \"Where is the IP address 8.8.8.8 located?\" → IP_GEOLOCATION_GENERAL. Not: \"Has the IP address 8.8.8.8 been flagged for abuse?\" (asks about reputation/abuse history, not location) → IP_REPUTATION (if registered) or CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "WALLET_BALANCE_CHECK_GENERAL",
+      "description": "Query names a specific blockchain address or ENS name and asks for its current native-coin or token balance on a named chain. A question that merely mentions a wallet without asking what it holds does not qualify. Example: \"What is the balance of vitalik.eth on ethereum?\" or \"How much ETH does 0x6872...de hold on ethereum?\" → WALLET_BALANCE_CHECK_GENERAL. ('How much does address X hold' is a balance question about that one address, even though it uses the word 'hold.') Not: \"How many holders does USDC have on ethereum?\" (asks about the token's holder population, not one address's own holdings) → TOKEN_HOLDER_COUNT_GENERAL."
+    },
+    {
+      "intent": "GAS_PRICE_GENERAL",
+      "description": "Query asks for the current or recent transaction fee level on a named blockchain network. Distinct from the price of that chain's token, which is CRYPTO_PRICE_USD. Example: \"What is the current gas price in Gwei on the Ethereum network?\" or informally \"Polygon fees felt high yesterday, what are they at now?\" → GAS_PRICE_GENERAL. Not: a question with a similar 'it was X yesterday, what about now' shape but no blockchain network named → not GAS_PRICE_GENERAL (a network name like Polygon/Ethereum/Base is not a weather location, don't route this to WEATHER_FORECAST_GENERAL)."
+    },
+    {
+      "intent": "TOKEN_HOLDER_COUNT_GENERAL",
+      "description": "Query names a specific token or contract address and asks how many distinct addresses hold it. Not a request for the token's price, supply or market data. Example: \"How many distinct holder addresses does the ERC-20 token contract 0x8335...913 on base have?\" → TOKEN_HOLDER_COUNT_GENERAL. Not: \"How much ETH does 0x6872...de hold on ethereum?\" (one address's own balance, not a headcount of holders) → WALLET_BALANCE_CHECK_GENERAL. Not: \"How deep is this token's own trading liquidity in DEX pools? Give this token's pool liquidity in USD.\" (a liquidity/TVL question, not a holder count, even though it names a token contract) → TVL_LOOKUP_GENERAL."
+    },
+    {
+      "intent": "TVL_LOOKUP_GENERAL",
+      "description": "Query names a specific DeFi protocol, pool or chain and asks for the total value locked in it. Distinct from a token's market capitalisation. Example: \"For the token at contract 0x8335...913 on base, how deep is its own trading liquidity in DEX pools (e.g. Uniswap)? Give this token's pool liquidity in USD.\" → TVL_LOOKUP_GENERAL. Not: a question asking how many addresses hold a token → TOKEN_HOLDER_COUNT_GENERAL."
+    },
+    {
+      "intent": "ONCHAIN_TX_LOOKUP_GENERAL",
+      "description": "Query supplies a transaction hash or names a specific on-chain transaction and asks for its details, status or effects. Requires an actual transaction reference, not a general question about how transactions work. Example: \"What was the status and gas used of transaction 0xabc123...?\" → ONCHAIN_TX_LOOKUP_GENERAL. Not: a question about a wallet's overall balance → WALLET_BALANCE_CHECK_GENERAL."
+    },
+    {
+      "intent": "SPORTS_SCORE_GENERAL",
+      "description": "Query names a specific sports fixture, team or competition and asks for the current or most recent score. Distinct from asking who ultimately won a finished event, which is GAME_RESULT_GENERAL. Example: \"What's the current score in the Lakers vs Celtics game right now?\" → SPORTS_SCORE_GENERAL. Not: \"Who won the Lakers vs Celtics game last night?\" (event already concluded, asks for final outcome) → GAME_RESULT_GENERAL."
+    },
+    {
+      "intent": "GAME_RESULT_GENERAL",
+      "description": "Query names a specific completed sports fixture or competition and asks for its final outcome or winner. Distinct from an in-progress or live score, which is SPORTS_SCORE_GENERAL. Example: \"Who won the Lakers vs Celtics game last night?\" → GAME_RESULT_GENERAL. Not: \"What's the current score in the Lakers vs Celtics game right now?\" (still in progress) → SPORTS_SCORE_GENERAL."
+    },
+    {
+      "intent": "EVENT_OUTCOME_RESOLUTION_GENERAL",
+      "description": "Query names a specific real-world event with a settled or settleable outcome (an election, a fixture, a flight, a contract condition) and asks what the outcome actually was, for a prediction market or conditional contract to resolve against. Requires a named, checkable event. Example: \"Did flight UA328 on 2026-03-11 land before 18:00 local? Resolve this market.\" → EVENT_OUTCOME_RESOLUTION_GENERAL. Not: \"Who do you think will win the election?\" (asks for a prediction, not the resolution of a determinable event) → CHAT_COMPLETION_GENERAL. Not: \"Who won the Lakers vs Celtics game last night?\" (a plain sports result with no market to settle) → GAME_RESULT_GENERAL."
+    },
+    {
+      "intent": "WASH_TRADING_DETECTION_GENERAL",
+      "description": "Query names a token, pool or set of wallets and asks whether its trading volume is artificial: circular transfers, self-dealing loops, round trips between affiliated addresses. Example: \"Is volume on token 0x8335...913 on base wash traded? Check for circular transfers between affiliated wallets.\" → WASH_TRADING_DETECTION_GENERAL. Not: \"What is the 24h trading volume of token 0x8335...913?\" (asks for the volume figure itself, no manipulation judgment) → FINANCIAL_DATA_GENERAL."
+    },
+    {
+      "intent": "ONCHAIN_METRIC_VERIFY_GENERAL",
+      "description": "Query asks for one address's native-coin balance (ETH, POL) or its transaction count (nonce) at a stated block on ethereum, polygon or arbitrum. The block number is what distinguishes it. Example: \"What was the ETH balance of 0xd8dA...6045 at block 23000000 on ethereum?\" → ONCHAIN_METRIC_VERIFY_GENERAL. Not: \"What was the status of transaction 0xabc...?\" (a transaction lookup) → ONCHAIN_TX_LOOKUP_GENERAL. Not: \"What is the balance of vitalik.eth?\" or \"How much USDC does 0xabc... hold?\" (a current or token balance, no block) → WALLET_BALANCE_CHECK_GENERAL."
+    },
+    {
+      "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+      "description": "Query names a market, pair or pool and asks for order book depth, bid-ask spread, or the slippage a stated trade size would incur at a point in time. Example: \"What is the bid-ask depth and expected slippage on a 50 ETH sell into the WETH/USDC pool on base right now?\" → LIQUIDITY_DEPTH_VERIFY_GENERAL. Not: \"How much total value is locked in that pool?\" (a TVL total, not depth at a size) → TVL_LOOKUP_GENERAL. Not: \"Which venue should I route this trade through?\" (a routing decision) → OPTIMAL_EXECUTION_ROUTE_GENERAL."
+    },
+    {
+      "intent": "CROSS_CHAIN_STATE_VERIFY_GENERAL",
+      "description": "Query asks whether a state root, Merkle-Patricia proof, block header or bridge message from one chain verifies against another. Requires two named chains and a specific proof, header or message. Example: \"Verify that the LayerZero message with nonce 4412 from arbitrum executed on base and that the committed state root matches.\" → CROSS_CHAIN_STATE_VERIFY_GENERAL. Not: \"How do cross-chain bridges work?\" (conceptual, nothing supplied to verify) → CHAT_COMPLETION_GENERAL."
+    },
+    {
+      "intent": "OPTIMAL_EXECUTION_ROUTE_GENERAL",
+      "description": "Query asks for the best venue or multi-hop path to execute a stated trade size, judged on slippage, fees and market impact. Requires both an asset pair and a size. Example: \"What is the best route to swap 250,000 USDC into WETH on base right now, minimising slippage and fees?\" → OPTIMAL_EXECUTION_ROUTE_GENERAL. Not: \"What is WETH trading at?\" (a quote, no execution decision) → CRYPTO_PRICE_USD. Not: \"How deep is that pool at a 50 ETH size?\" (measuring depth, not choosing a route) → LIQUIDITY_DEPTH_VERIFY_GENERAL."
+    },
+    {
+      "intent": "CODE_REVIEW_GENERAL",
+      "description": "Query supplies source code, a diff or a pull request and asks for a review of design, maintainability, readability or architectural fit. The output is an opinion, not a build result. Example: \"Review this pull request for maintainability and whether it fits our service architecture: <diff>.\" → CODE_REVIEW_GENERAL. Not: \"Does this patch compile and pass the test suite?\" (a mechanical build/test verdict) → CODE_PATCH_VERIFY_GENERAL. Not: \"Does this code leak secrets or pull vulnerable dependencies?\" (a security scan) → SECURITY_REVIEW_GENERAL."
+    },
+    {
+      "intent": "SECURITY_REVIEW_GENERAL",
+      "description": "Query supplies code, dependencies, endpoints or configuration and asks for security findings with severity: known CVEs in dependencies, leaked credentials, misconfiguration, injection-prone patterns. Example: \"Scan this repository's dependencies and config for known CVEs, committed secrets and misconfigurations, with severities.\" → SECURITY_REVIEW_GENERAL. Not: \"Is this code well structured and readable?\" (a quality opinion with no security question) → CODE_REVIEW_GENERAL. Not: \"What is the severity of CVE-2024-3094?\" (one CVE record, no codebase supplied) → CVE_LOOKUP_CVSS."
+    },
+    {
+      "intent": "VULNERABILITY_TRIAGE_GENERAL",
+      "description": "Query supplies a set of already-detected vulnerabilities or CVEs and asks how to rank or prioritise them, by CVSS, known exploitation in the wild, and how critical the affected asset is. Example: \"Rank these 12 findings on an internet-facing payments service by exploitability and business impact.\" → VULNERABILITY_TRIAGE_GENERAL. Not: \"What is the CVSS score and affected version range of CVE-2024-3094?\" (a single record lookup, nothing to rank) → CVE_LOOKUP_CVSS. Not: \"Scan this repo and tell me what is vulnerable.\" (finding the issues in the first place) → SECURITY_REVIEW_GENERAL."
+    },
+    {
+      "intent": "CODE_PATCH_VERIFY_GENERAL",
+      "description": "Query supplies a patch, commit or branch and asks for a mechanical verdict: does it build, does the suite pass, is the named defect fixed, does anything regress. Example: \"Apply this patch, run the build and test suite in a sandbox, and report whether it exits zero with the defect fixed and no regressions.\" → CODE_PATCH_VERIFY_GENERAL. Not: \"Is this patch a sound approach?\" (a judgment about the change) → CODE_REVIEW_GENERAL. Not: \"Run the full suite against build 4412 and tell me what broke since the last green run.\" (regression sweep of an existing build, not verification of one patch) → REGRESSION_VERIFY_GENERAL."
+    },
+    {
+      "intent": "LIVE_SHELF_PRICE_GENERAL",
+      "description": "Query names a retail product, SKU or listing and asks what it currently sells for at one or more merchants. Example: \"What is the current listed price of the Sony WH-1000XM5 at Amazon and Walmart right now?\" → LIVE_SHELF_PRICE_GENERAL. Not: \"What is Sony's share price?\" (an equity quote) → STOCK_PRICE_US_EQUITY. Not: \"Is that model actually in stock?\" (availability, not price) → SKU_IN_STOCK_GENERAL."
+    },
+    {
+      "intent": "SKU_IN_STOCK_GENERAL",
+      "description": "Query names a product, SKU or listing and asks whether it is purchasable right now, in what quantity, or at which location. Example: \"Is SKU B09XS7JWHH in stock for delivery to 94107 today, and how many units are left?\" → SKU_IN_STOCK_GENERAL. Not: \"What does that SKU cost?\" (a price, not availability) → LIVE_SHELF_PRICE_GENERAL. Not: \"How many units of that SKU sit in bin 14C of our fulfilment centre?\" (internal warehouse counts) → WAREHOUSE_INVENTORY_GENERAL."
+    },
+    {
+      "intent": "COMMERCE_PURCHASE_VERIFY_GENERAL",
+      "description": "Query supplies an order id, receipt or payment reference and asks whether that purchase genuinely exists and matches stated line items, totals and payment authorization. Example: \"Verify order 114-3941-8820: does the merchant show these three line items, a $148.20 total and an authorized payment?\" → COMMERCE_PURCHASE_VERIFY_GENERAL. Not: \"Is the card ending 4242 valid and active?\" (an instrument check with no order) → PAYMENT_METHOD_VERIFY_GENERAL. Not: \"Can I still return this order?\" (policy eligibility) → RETURN_POLICY_VERIFY_GENERAL."
+    },
+    {
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "description": "Query names a flight, route or airport and asks about current operational disruption: delays, cancellations, gate changes, ground stops. Example: \"Is DL404 delayed today, and is there an FAA ground stop at ATL?\" → TRAVEL_DISRUPTION_GENERAL. Not: \"Are there seats left on DL404 tomorrow?\" (bookable inventory) → FLIGHT_AVAILABILITY_GENERAL. Not: \"Will a storm hit Atlanta tomorrow?\" (weather at a location, no flight operations) → STORM_ALERT_GENERAL."
+    },
+    {
+      "intent": "ASSET_RESERVE_ATTESTATION_GENERAL",
+      "description": "Query names a stablecoin, tokenized asset or custodian and asks whether attested reserves back the circulating supply, cross-checking on-chain balances against a custodian or proof-of-reserves feed. Example: \"Do the attested reserves behind USDC cover its circulating supply as of the latest proof-of-reserves report?\" → ASSET_RESERVE_ATTESTATION_GENERAL. Not: \"What is USDC trading at?\" (a price) → CRYPTO_PRICE_USD. Not: \"How much USDC does this address hold?\" (one address's balance) → WALLET_BALANCE_CHECK_GENERAL."
+    },
+    {
+      "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+      "description": "Query supplies a person, company or wallet and asks whether it appears on OFAC, EU, UN or other consolidated sanctions lists, including near-matches on spelling or transliteration. Example: \"Screen 'Ivan Petrov, DOB 1974, Cyprus' against the OFAC SDN and EU consolidated lists and report matches with confidence.\" → SANCTIONS_SCREENING_MATCH_GENERAL. Not: \"Should we onboard this supplier?\" (a full vendor check of tax IDs, banking and certifications, of which sanctions is one part) → VENDOR_VERIFY_GENERAL."
+    },
+    {
+      "intent": "KYC_BIOMETRIC_LIVENESS_GENERAL",
+      "description": "Query supplies a selfie, liveness capture or video plus an identity document and asks whether the subject is a live human matching that document rather than a mask, print or replay. Requires actual media. Example: \"Here is a selfie video and a passport scan: is this a live capture of the document holder, or a spoof?\" → KYC_BIOMETRIC_LIVENESS_GENERAL. Not: \"Is this photo AI-generated?\" (media authenticity with no identity document to match against) → MEDIA_AUTHENTICITY_CHECK_GENERAL."
+    },
+    {
+      "intent": "PAYMENT_METHOD_VERIFY_GENERAL",
+      "description": "Query supplies a card BIN, payment token, bank account or routing number and asks whether it is valid, active and issued by the stated institution. Example: \"Is BIN 411111 a valid Visa, which issuer does it belong to, and is routing number 021000021 an active ACH route?\" → PAYMENT_METHOD_VERIFY_GENERAL. Not: \"Does this $2,400 purchase look like it will charge back?\" (a risk score on a transaction) → TRANSACTION_RISK_GENERAL."
+    },
+    {
+      "intent": "FRAUD_RISK_GENERAL",
+      "description": "Query supplies actor context - device fingerprint, IP, email, signup or session behaviour - and asks for a forward-looking probability that the actor is fraudulent. There is no ground truth at query time; the answer is a score. Example: \"Score the fraud risk of this signup: IP 45.83.x.x, headless browser fingerprint, disposable email domain.\" → FRAUD_RISK_GENERAL. Not: \"Is this specific transaction from 0xabc... fraudulent?\" (an assessment of one concrete thing that already happened) → FRAUD_DETECTION_GENERAL. Not: \"Where is IP 45.83.x.x located?\" (a plain geolocation lookup) → IP_GEOLOCATION_GENERAL."
+    },
+    {
+      "intent": "TRANSACTION_RISK_GENERAL",
+      "description": "Query supplies payment-transaction context - amount, merchant category, cardholder velocity, chargeback history - and asks for a risk or chargeback probability score on authorising it. Example: \"Score the chargeback risk of a $2,400 electronics purchase on a card that made 6 attempts in 10 minutes.\" → TRANSACTION_RISK_GENERAL. Not: \"Is this card number valid and active?\" (instrument validity) → PAYMENT_METHOD_VERIFY_GENERAL. Not: \"Score this signup's device and IP.\" (account and device level, not a payment authorisation) → FRAUD_RISK_GENERAL."
+    },
+    {
+      "intent": "LLM_OUTPUT_EVALUATION_GENERAL",
+      "description": "Query supplies a generative model's output and asks for it to be judged: factual fidelity, citation support, hallucination markers, tone or safety, usually against the prompt or a reference. Example: \"Here is a model answer and its cited sources: rate it for factual accuracy, citation support and hallucination.\" → LLM_OUTPUT_EVALUATION_GENERAL. Not: \"Was this paragraph written by an AI or a human?\" (authorship detection, not quality) → AI_TEXT_DETECTION_GENERAL. Not: \"Did the agent complete this task correctly?\" (scoring an execution against a rubric) → TASK_EXECUTION_QUALITY_GENERAL."
+    },
+    {
+      "intent": "REGULATORY_FILING_MONITOR_GENERAL",
+      "description": "Query names an issuer, ticker or regulator and asks whether a specific statutory filing has appeared, or for what it contains: 10-K, 10-Q, 8-K, exchange disclosures. Example: \"Has Tesla filed its latest 10-Q on SEC EDGAR, on what date was it accepted, and what did it disclose about margins?\" → REGULATORY_FILING_MONITOR_GENERAL. Not: \"What is Tesla's P/E ratio?\" (market data, not the filing) → FINANCIAL_DATA_GENERAL. Not: \"Is Tesla Inc registered and who are its directors?\" (a company register record) → CORPORATE_REGISTRY_LOOKUP_GENERAL."
+    },
+    {
+      "intent": "CORPORATE_REGISTRY_LOOKUP_GENERAL",
+      "description": "Query names a company and asks for its official register record: incorporation status, company number, registered address or agent, directors, beneficial owners. Example: \"What is the incorporation status and registered agent for UK company number 12345678?\" → CORPORATE_REGISTRY_LOOKUP_GENERAL. Not: \"Fill out this company record with its tax ID, headcount and executive contacts.\" (commercial enrichment beyond the register) → B2B_IDENTITY_ENRICHMENT_GENERAL."
+    },
+    {
+      "intent": "B2B_IDENTITY_ENRICHMENT_GENERAL",
+      "description": "Query supplies a partial business record - a domain, brand or work email - and asks for it to be filled out with firmographic fields: legal entity, tax id, headquarters, headcount, industry, executives, domain validity. Example: \"Enrich acme.io: legal entity name, tax ID, HQ address, employee count and CEO.\" → B2B_IDENTITY_ENRICHMENT_GENERAL. Not: \"Is Acme Ltd incorporated, and who is its registered agent?\" (the official register record itself) → CORPORATE_REGISTRY_LOOKUP_GENERAL."
+    },
+    {
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "description": "Query supplies contract text and asks what obligations it creates - deliverables, milestones, payment terms, performance commitments - or whether those have been met. Example: \"Extract every deliverable, due date and payment milestone from this MSA and flag the ones already overdue.\" → CONTRACT_OBLIGATION_AUDIT_GENERAL. Not: \"Is this signed PDF genuine and unaltered?\" (integrity of the artifact, not the terms inside it) → DOCUMENT_AUTHENTICITY_GENERAL. Not: \"Does this invoice tie out against the PO?\" (ledger reconciliation) → INVOICE_LEDGER_RECONCILE_GENERAL."
+    },
+    {
+      "intent": "DOCUMENT_AUTHENTICITY_GENERAL",
+      "description": "Query supplies a document plus its signature, seal or timestamp data and asks whether it is genuine and unaltered: certificate chain, notarization, tamper-evident seal, checksum. Example: \"Verify the digital signature and notarization seal on this PDF and tell me whether the content changed after signing.\" → DOCUMENT_AUTHENTICITY_GENERAL. Not: \"Is this image AI-generated or spliced?\" (media forensics) → MEDIA_FORENSIC_VERIFY_GENERAL. Not: \"What obligations does this contract create?\" (reading the contents) → CONTRACT_OBLIGATION_AUDIT_GENERAL."
+    },
+    {
+      "intent": "MACRO_ECONOMIC_INDICATOR_GENERAL",
+      "description": "Query names a published macroeconomic statistic for a country or region - policy rate, CPI, unemployment, GDP - and asks for its released value or latest print. Example: \"What was the latest US CPI year-over-year print, and what is the current federal funds target range?\" → MACRO_ECONOMIC_INDICATOR_GENERAL. Not: \"What is EUR/USD right now?\" (a live market rate) → one of FX_NOW_EUR, FX_NOW_CAD, FX_NOW_SEK. Not: \"What is Apple's revenue growth this quarter?\" (company fundamentals) → FINANCIAL_DATA_GENERAL."
+    },
+    {
+      "intent": "MEDIA_FORENSIC_VERIFY_GENERAL",
+      "description": "Query supplies an image, audio or video file and asks for forensic analysis of manipulation: generative artifacts, splices, EXIF and metadata inconsistency, synthetic speech. Requires actual media. Example: \"Run forensics on this audio clip: is the voice synthetic, and does the file metadata match the claimed capture date?\" → MEDIA_FORENSIC_VERIFY_GENERAL. Not: \"Is the face in this video a deepfake?\" (face swap specifically) → DEEPFAKE_DETECTION_GENERAL. Not: \"Is this photo real or AI-generated?\" (the broad authenticity question) → MEDIA_AUTHENTICITY_CHECK_GENERAL."
+    },
+    {
+      "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
+      "description": "Query supplies invoices, purchase orders and receipts and asks whether they reconcile: three-way match on line items, quantities, tax and totals, and which entries do not tie out. Example: \"Three-way match invoice INV-8841 against PO-2231 and the goods receipt, and list the mismatched lines.\" → INVOICE_LEDGER_RECONCILE_GENERAL. Not: \"Does PO-2231 exist with the approved amount and budget?\" (the purchase order on its own) → PURCHASE_ORDER_VERIFY_GENERAL."
+    },
+    {
+      "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
+      "description": "Query names a purchase order and asks whether it exists in the ERP with the stated vendor, amounts, approvals and budget allocation. Example: \"Does PO-2231 exist for vendor Acme at $42,000, approved, and within the Q3 budget line?\" → PURCHASE_ORDER_VERIFY_GENERAL. Not: \"Do the invoice, the PO and the goods receipt all tie out?\" (a multi-document reconciliation) → INVOICE_LEDGER_RECONCILE_GENERAL. Not: \"Is Acme a legitimate supplier to onboard?\" (vendor due diligence) → VENDOR_VERIFY_GENERAL."
+    },
+    {
+      "intent": "VENDOR_VERIFY_GENERAL",
+      "description": "Query names a supplier and asks whether it checks out for onboarding or payment: tax identifiers, registration, banking details, certifications and sanctions clearance, as one combined verdict. Example: \"Verify vendor Acme Ltd before onboarding: tax ID, bank account ownership, ISO certification and sanctions clearance.\" → VENDOR_VERIFY_GENERAL. Not: \"Does this name hit the OFAC list?\" (a sanctions screen alone) → SANCTIONS_SCREENING_MATCH_GENERAL. Not: \"Is this PO approved and in budget?\" (a purchase order record) → PURCHASE_ORDER_VERIFY_GENERAL."
+    },
+    {
+      "intent": "URL_SAFE_GENERAL",
+      "description": "Query supplies a URL or domain and asks whether it is listed as malicious across live threat feeds, DNS blocklists, phishing databases or domain reputation services, with the sources that flagged it. Example: \"Check https://login-secure-update.example.com against threat feeds and DNS blocklists: is it listed for phishing, and by which engines?\" → URL_SAFE_GENERAL. Not: \"Is this link safe to click?\" (a single general safe/unsafe verdict on one URL) → URL_SCAN_VERDICT. Not: \"Is example.com's TLS certificate valid?\" (certificate detail) → SSL_VERIFICATION_CERT."
+    },
+    {
+      "intent": "EMAIL_SECURITY_GENERAL",
+      "description": "Query supplies a domain or an email message and asks about mail authentication and spoofing: SPF, DKIM and DMARC records, header anomalies, malicious attachments. Example: \"Does example.com publish valid SPF, DKIM and DMARC records, and do these message headers indicate spoofing?\" → EMAIL_SECURITY_GENERAL. Not: \"Is the link inside that email on a blocklist?\" (URL reputation) → URL_SAFE_GENERAL. Not: \"Is the attached binary malicious?\" (a file verdict) → MALWARE_DETECTION_HASH."
+    },
+    {
+      "intent": "SOCIAL_BOT_DETECTION_GENERAL",
+      "description": "Query names a social account or a set of accounts and asks whether they are automated or coordinated: posting cadence anomalies, follower-graph clustering, inauthentic behaviour. There is no authoritative label; the answer is an inference. Example: \"Is @handle a bot? Check posting cadence, follower-graph clustering and coordination with other accounts.\" → SOCIAL_BOT_DETECTION_GENERAL. Not: \"What are people saying about the iPhone launch on X?\" (a platform search) → TWITTER_SEARCH_GENERAL."
+    },
+    {
+      "intent": "TASK_EXECUTION_QUALITY_GENERAL",
+      "description": "Query supplies an agent or job's actual output together with the task it was given, and asks how well it was executed against a rubric or an expected schema. Example: \"Here is the task spec and the agent's output: score it against this rubric and the required JSON schema.\" → TASK_EXECUTION_QUALITY_GENERAL. Not: \"Book me a flight and reserve a hotel.\" (a request to perform the task) → TASK_COMPLETION_GENERAL. Not: \"Rate this model answer for factual accuracy and hallucination.\" (judging generative content itself) → LLM_OUTPUT_EVALUATION_GENERAL."
+    },
+    {
+      "intent": "REGRESSION_VERIFY_GENERAL",
+      "description": "Query asks for an automated test suite to be run against a build, service or API and for the resulting pass/fail set, to confirm previously working behaviour still works. Example: \"Run the end-to-end suite against build 4412 of the checkout API and report which tests fail versus the last green run.\" → REGRESSION_VERIFY_GENERAL. Not: \"Does this patch build and fix the defect?\" (verifying one specific patch) → CODE_PATCH_VERIFY_GENERAL. Not: \"Did the service meet its uptime target last month?\" (an SLA threshold) → SLA_COMPLIANCE_GENERAL."
+    },
+    {
+      "intent": "PRODUCT_AUTHENTICITY_GENERAL",
+      "description": "Query supplies a serial number, barcode, GTIN or product identifier and asks whether the item is genuine according to the manufacturer or an authorized registry. Example: \"Is serial 8F2K-99213 a genuine unit in the brand registry, and does GTIN 00012345600012 resolve to this product?\" → PRODUCT_AUTHENTICITY_GENERAL. Not: \"Is this photo of the product AI-generated?\" (media forensics) → MEDIA_FORENSIC_VERIFY_GENERAL. Not: \"Is this certificate of authenticity document genuine?\" (document integrity) → DOCUMENT_AUTHENTICITY_GENERAL."
+    },
+    {
+      "intent": "SHIP_RATE_ETA_GENERAL",
+      "description": "Query names an origin, destination and parcel and asks what carriers would charge and when they would deliver. The shipment has not been sent yet. Example: \"What do UPS, FedEx and DHL charge for a 2 kg parcel from 94107 to 10001, and what delivery dates do they quote?\" → SHIP_RATE_ETA_GENERAL. Not: \"Where is my parcel right now?\" (tracking a shipment already in transit) → PACKAGE_STATUS_GENERAL. Not: \"Will any carrier even take a lithium-battery shipment on that lane?\" (coverage and restrictions) → CARRIER_SERVICEABILITY_GENERAL."
+    },
+    {
+      "intent": "RETURN_POLICY_VERIFY_GENERAL",
+      "description": "Query supplies an order or purchase context and asks whether it can still be returned under the merchant's policy, and at what cost. Example: \"This item shipped 40 days ago and was opened: is it still returnable under this merchant's policy, and what restocking fee applies?\" → RETURN_POLICY_VERIFY_GENERAL. Not: \"Verify order 114-3941-8820 exists with these line items and total.\" (order existence) → COMMERCE_PURCHASE_VERIFY_GENERAL."
+    },
+    {
+      "intent": "TRAVEL_TRANSIT_LOCK_GENERAL",
+      "description": "Query asks whether a fare hold, seat lock or booking guarantee currently exists and is still valid, naming a PNR, record locator or reservation reference. Example: \"Is PNR X4RT9Z still holding two seats on the 09:15 departure, and when does the fare hold expire?\" → TRAVEL_TRANSIT_LOCK_GENERAL. Not: \"What seats are available on that flight?\" (open inventory, nothing held) → FLIGHT_AVAILABILITY_GENERAL. Not: \"What does that fare charge to change dates?\" (fare terms) → FARE_RULE_VERIFY_GENERAL."
+    },
+    {
+      "intent": "FLIGHT_AVAILABILITY_GENERAL",
+      "description": "Query names a route or flight and dates and asks what seats, cabins or fare classes are bookable. Example: \"What economy seats are available on SFO-JFK next Tuesday morning, and in which fare classes?\" → FLIGHT_AVAILABILITY_GENERAL. Not: \"Is my flight delayed today?\" (operational disruption) → TRAVEL_DISRUPTION_GENERAL. Not: \"What baggage allowance does that fare include?\" (fare terms) → FARE_RULE_VERIFY_GENERAL."
+    },
+    {
+      "intent": "HOTEL_AVAILABILITY_GENERAL",
+      "description": "Query names a property, city and dates and asks what rooms are available, at what nightly rate and under what cancellation terms. Example: \"What king rooms are open at this Austin property for March 3-5, at what nightly rate, and are they refundable?\" → HOTEL_AVAILABILITY_GENERAL. Not: \"Is my reservation still being held?\" (an existing booking lock) → TRAVEL_TRANSIT_LOCK_GENERAL."
+    },
+    {
+      "intent": "FARE_RULE_VERIFY_GENERAL",
+      "description": "Query names a ticket, fare or booking and asks what its rules permit: baggage allowance, change fees, cancellation penalties, refundability. Example: \"For this booked fare, what checked baggage is included and what is the change fee to move the date?\" → FARE_RULE_VERIFY_GENERAL. Not: \"What seats are available on that route?\" (inventory) → FLIGHT_AVAILABILITY_GENERAL. Not: \"Can I return this purchase?\" (a retail return policy) → RETURN_POLICY_VERIFY_GENERAL."
+    },
+    {
+      "intent": "ROUTE_ETA_GENERAL",
+      "description": "Query names an origin and destination and asks for travel time, distance or the route itself under current traffic or transit conditions. Example: \"How long is the drive from downtown Chicago to O'Hare right now, and which route is fastest?\" → ROUTE_ETA_GENERAL. Not: \"When will my parcel arrive?\" (a carrier's delivery estimate) → PACKAGE_STATUS_GENERAL or SHIP_RATE_ETA_GENERAL."
+    },
+    {
+      "intent": "CUSTOMER_TICKET_RESOLUTION_GENERAL",
+      "description": "Query supplies a support conversation or ticket and asks how well it was handled: whether the issue was actually resolved, whether policy was followed, likely customer satisfaction. Example: \"Here is a support thread: was the customer's issue resolved, and did the agent follow refund policy?\" → CUSTOMER_TICKET_RESOLUTION_GENERAL. Not: \"Was the first response inside the 4-hour SLA?\" (a timing threshold) → SLA_COMPLIANCE_GENERAL."
+    },
+    {
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "description": "Query asks whether measured response time, resolution time or uptime met a stated service level threshold over a period. Example: \"Did the API hold 99.9% uptime last month and meet the 4-hour resolution SLA on P1 incidents?\" → SLA_COMPLIANCE_GENERAL. Not: \"Was the customer satisfied with how that ticket was handled?\" (quality of the interaction) → CUSTOMER_TICKET_RESOLUTION_GENERAL."
+    },
+    {
+      "intent": "VALIDATOR_PERFORMANCE_VERIFY_GENERAL",
+      "description": "Query names a validator, index or staking operator on a proof-of-stake network and asks for its uptime, attestation or proposal rate, slashing history or staking yield. Example: \"What is the attestation effectiveness and uptime of validator index 412903 over the last 30 days, and has it ever been slashed?\" → VALIDATOR_PERFORMANCE_VERIFY_GENERAL. Not: \"What is the current gas price on ethereum?\" (network fee level) → GAS_PRICE_GENERAL. Not: \"What does a unit of hashrate earn today?\" (proof-of-work mining economics) → MINING_HASHPRICE_VERIFY_GENERAL."
+    },
+    {
+      "intent": "GRID_POWER_PRICE_GENERAL",
+      "description": "Query names a grid, node, hub or region and asks for electricity prices from the operator: locational marginal price, day-ahead or real-time spot rates. Example: \"What is the current locational marginal price at the ERCOT Houston hub, and what did day-ahead settle at?\" → GRID_POWER_PRICE_GENERAL. Not: \"What is a token or commodity trading at?\" (market instrument prices) → CRYPTO_PRICE_USD or FINANCIAL_DATA_GENERAL."
+    },
+    {
+      "intent": "MINING_HASHPRICE_VERIFY_GENERAL",
+      "description": "Query asks what a unit of hashing power currently earns on a proof-of-work network, derived from block reward, fees and network difficulty. Example: \"What is Bitcoin hashprice per PH/s per day at current difficulty and fee levels?\" → MINING_HASHPRICE_VERIFY_GENERAL. Not: \"What is Bitcoin trading at?\" (an asset quote) → CRYPTO_PRICE_USD. Not: \"What is power costing at that hub?\" (electricity prices) → GRID_POWER_PRICE_GENERAL."
+    },
+    {
+      "intent": "DATACENTER_TELEMETRY_VERIFY_GENERAL",
+      "description": "Query asks for facility or rack telemetry at a named site: power usage effectiveness, power draw, inlet and thermal readings, cooling or backup generator readiness. Example: \"What is the current PUE and rack inlet temperature in hall 2, and is the backup generator in ready state?\" → DATACENTER_TELEMETRY_VERIFY_GENERAL. Not: \"Is device 44's sensor payload signed correctly and in calibration?\" (edge device telemetry integrity) → SENSOR_TELEMETRY_VERIFY_GENERAL."
+    },
+    {
+      "intent": "SATELLITE_IMAGERY_ANALYSIS_GENERAL",
+      "description": "Query names or supplies satellite or aerial imagery over an area and asks what it shows: land use change, vegetation index, construction, infrastructure or damage. Example: \"From the latest Sentinel-2 pass over this bounding box, has cropland vegetation index dropped since last month?\" → SATELLITE_IMAGERY_ANALYSIS_GENERAL. Not: \"Is this photo AI-generated?\" (authenticity of a single image) → MEDIA_AUTHENTICITY_CHECK_GENERAL."
+    },
+    {
+      "intent": "SENSOR_TELEMETRY_VERIFY_GENERAL",
+      "description": "Query names an IoT device, MQTT topic or sensor feed and asks whether its readings are live, within calibration bounds and cryptographically intact. Example: \"Is device 44 on this MQTT topic still reporting, are its readings within calibration range, and does the payload HMAC verify?\" → SENSOR_TELEMETRY_VERIFY_GENERAL. Not: \"What is the PUE of the data hall?\" (facility-level metrics) → DATACENTER_TELEMETRY_VERIFY_GENERAL."
+    },
+    {
+      "intent": "LIVE_PORT_CONGESTION_GENERAL",
+      "description": "Query names a seaport or terminal and asks how congested it is: vessels waiting at anchor, berth occupancy, average dwell time. Example: \"How many container vessels are at anchor off Long Beach, and what is average berth dwell time this week?\" → LIVE_PORT_CONGESTION_GENERAL. Not: \"Where is vessel IMO 9321483 right now?\" (one ship's position) → VESSEL_TELEMETRY_VERIFY_GENERAL."
+    },
+    {
+      "intent": "VESSEL_TELEMETRY_VERIFY_GENERAL",
+      "description": "Query names a vessel by name, MMSI or IMO and asks for its AIS-reported position, speed, heading, draft or declared destination. Example: \"What is the current AIS position, speed and draft of MMSI 636019825?\" → VESSEL_TELEMETRY_VERIFY_GENERAL. Not: \"How backed up is the port it is heading into?\" (port-level congestion) → LIVE_PORT_CONGESTION_GENERAL."
+    },
+    {
+      "intent": "WEATHER_FORECAST_VERIFY_GENERAL",
+      "description": "Query supplies a previously issued forecast and asks whether it verified against what was actually observed. Requires both a forecast claim and a past window to check it against. Example: \"Yesterday's forecast called for 12 mm of rain in Lisbon: what did stations actually record, and did the forecast verify?\" → WEATHER_FORECAST_VERIFY_GENERAL. Not: \"What is the forecast for Lisbon over the next 24 hours?\" (asking for a forecast, not scoring one) → WEATHER_FORECAST_GENERAL. Not: \"What is the temperature in Lisbon right now?\" (current conditions) → WEATHER_CHECK_TEMPERATURE."
+    },
+    {
+      "intent": "PACKAGE_STATUS_GENERAL",
+      "description": "Query supplies a tracking number or shipment reference and asks where the parcel is and what its latest carrier scan events are. Example: \"Where is tracking number 1Z999AA10123456784 now, and what was the last scan event?\" → PACKAGE_STATUS_GENERAL. Not: \"What would it cost to ship this and when would it arrive?\" (a quote for a parcel not yet sent) → SHIP_RATE_ETA_GENERAL. Not: \"What appointment window did dispatch commit for this stop?\" (the dispatch schedule) → DELIVERY_WINDOW_VERIFY_GENERAL."
+    },
+    {
+      "intent": "DELIVERY_WINDOW_VERIFY_GENERAL",
+      "description": "Query asks what delivery appointment window, route slot or signature requirement a dispatch system has committed for a stop or order. Example: \"What appointment window is scheduled for order 8841 on tomorrow's route, and does it require a signature?\" → DELIVERY_WINDOW_VERIFY_GENERAL. Not: \"Where is the parcel right now?\" (carrier scan events) → PACKAGE_STATUS_GENERAL."
+    },
+    {
+      "intent": "WAREHOUSE_INVENTORY_GENERAL",
+      "description": "Query asks for stock counts inside a fulfilment centre: bin or pallet quantities, allocations to open orders, replenishment thresholds. Internal, not what a shopper sees. Example: \"How many units of SKU A-9912 are in bin 14C, and how many are already allocated to open orders?\" → WAREHOUSE_INVENTORY_GENERAL. Not: \"Is that SKU in stock at the retailer right now?\" (merchant-facing availability) → SKU_IN_STOCK_GENERAL."
+    },
+    {
+      "intent": "CARRIER_SERVICEABILITY_GENERAL",
+      "description": "Query asks whether a carrier will carry a given shipment on a given lane at all: coverage, weight and dimension limits, hazardous material restrictions. Example: \"Will any carrier take a 68 kg lithium-battery shipment from 94107 to rural 59718, and under what restrictions?\" → CARRIER_SERVICEABILITY_GENERAL. Not: \"What would that shipment cost and when would it land?\" (rates and ETA on a lane already known serviceable) → SHIP_RATE_ETA_GENERAL."
+    },
+    {
+      "intent": "SHIPMENT_DELAY_RISK_GENERAL",
+      "description": "Query names a shipment, container or lane in transit and asks for the forward-looking probability that it arrives late, weighing customs, port congestion, weather and carrier performance. The answer is a risk score; the truth only arrives later. Example: \"What is the delay risk on this container arriving Rotterdam next week, given customs backlog and port congestion?\" → SHIPMENT_DELAY_RISK_GENERAL. Not: \"Where is the container right now?\" (current position or status) → VESSEL_TELEMETRY_VERIFY_GENERAL or PACKAGE_STATUS_GENERAL."
+    }
+  ]
+}

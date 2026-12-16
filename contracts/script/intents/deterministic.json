@@ -1,0 +1,140 @@
+{
+  "intents": [
+    {
+      "intent": "STOCK_PRICE_US_EQUITY",
+      "description": "Query names a US-listed equity or its ticker and asks for the CURRENT share price in US dollars. A company mentioned in passing does not qualify. Example: \"What is the current share price of Apple (AAPL)?\" → STOCK_PRICE_US_EQUITY. Not: \"Apple just released a new iPhone, will sales be strong?\" (company named, no price asked) → CHAT_COMPLETION_GENERAL or WEB_SEARCH_GENERAL. Not: a historical price on a past date.",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 100,
+        "scale": 100,
+        "questionKeys": [
+          "AAPL",
+          "MSFT",
+          "GOOGL",
+          "AMZN",
+          "NVDA"
+        ],
+        "questionTemplate": "What is the current share price of {key} in US dollars?",
+        "label": "STOCK_PRICE_US_EQUITY current share price",
+        "fusion": "",
+        "responseFormat": "{\"fields\":[{\"name\":\"price_usd\",\"description\":\"Current share price of {key}, in US dollars\",\"type\":\"number\",\"unit\":\"US dollars\",\"range\":[0.01,1000000],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "CRYPTO_PRICE_USD",
+      "description": "Query names a cryptocurrency asset and asks for its CURRENT price in US dollars. Example: \"What is the current price of Ethereum (ETH) in USD?\" → CRYPTO_PRICE_USD. Not: \"How much ETH does 0x6872...de hold?\" (a balance, not a price) → WALLET_BALANCE_CHECK_GENERAL. Not: market cap or 24h volume (broader market data) → FINANCIAL_DATA_GENERAL.",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 100,
+        "scale": 10000,
+        "questionKeys": [
+          "BTC",
+          "ETH",
+          "SOL",
+          "BNB",
+          "XRP"
+        ],
+        "questionTemplate": "What is the current price of {key} in US dollars?",
+        "label": "CRYPTO_PRICE_USD current price",
+        "fusion": "",
+        "responseFormat": "{\"fields\":[{\"name\":\"price_usd\",\"description\":\"Current price of {key}, in US dollars\",\"type\":\"number\",\"unit\":\"US dollars\",\"range\":[1e-06,10000000],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "CURRENCY_EXCHANGE_CONVERT",
+      "description": "Query asks to convert a stated amount between two currencies at today's rate. Example: \"What is 100 USD in EUR right now?\" → CURRENCY_EXCHANGE_CONVERT. Not: the bare rate with no amount to convert (FX_NOW_EUR, FX_NOW_CAD, FX_NOW_SEK). Not: a single asset's price with no second currency → CRYPTO_PRICE_USD or STOCK_PRICE_US_EQUITY.",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 50,
+        "scale": 100,
+        "questionKeys": [
+          "EUR",
+          "GBP",
+          "JPY"
+        ],
+        "questionTemplate": "How much is 100 US dollars in {key} right now?",
+        "label": "CURRENCY_EXCHANGE_CONVERT 100 USD",
+        "fusion": "",
+        "responseFormat": "{\"fields\":[{\"name\":\"converted_amount\",\"description\":\"What 100 US dollars convert to in {key}\",\"type\":\"number\",\"unit\":\"{key}\",\"range\":[0.01,100000000],\"scored\":true}]}",
+        "truthParams": "{}"
+      }
+    },
+    {
+      "intent": "CRYPTO_YIELD_RATE_GENERAL",
+      "description": "Query names a lending protocol, an asset and a chain and asks for the current supply APY of that pool. Example: \"What is the current supply APY for USDC on Aave V3 on Ethereum?\" → CRYPTO_YIELD_RATE_GENERAL. Not: the price of a token → CRYPTO_PRICE_USD. Not: a validator's staking yield → VALIDATOR_PERFORMANCE_VERIFY.",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 1500,
+        "scale": 1,
+        "questionKeys": [
+          "USDC on Aave V3 on Ethereum",
+          "USDC on Compound V3 on Ethereum"
+        ],
+        "questionTemplate": "What is the current supply APY for {key}, in basis points?",
+        "label": "CRYPTO_YIELD_RATE supply APY",
+        "responseFormat": "{\"fields\":[{\"name\":\"supply_apy\",\"description\":\"Current supply APY of the {project} {symbol} pool on {chain}, in basis points (1% = 100 bps)\",\"type\":\"number\",\"unit\":\"basis points\",\"unit_aliases\":{\"percent (1% = 100 bps; multiply by 100 for basis points)\":100},\"range\":[0,100000],\"scored\":true,\"decimals\":6}],\"vars\":{\"aave-v3-usdc-eth\":{\"project\":\"aave-v3\",\"symbol\":\"USDC\",\"chain\":\"Ethereum\"},\"compound-v3-usdc-eth\":{\"project\":\"compound-v3\",\"symbol\":\"USDC\",\"chain\":\"Ethereum\"}},\"inputs\":[{\"name\":\"project\",\"description\":\"Lending protocol, e.g. aave-v3\",\"type\":\"string\"},{\"name\":\"symbol\",\"description\":\"Asset of the pool, e.g. USDC\",\"type\":\"string\"},{\"name\":\"chain\",\"description\":\"Chain of the pool, e.g. Ethereum\",\"type\":\"string\"}]}",
+        "truthParams": "{}",
+        "fusion": ""
+      }
+    },
+    {
+      "intent": "DNS_RECORD_LOOKUP_GENERAL",
+      "description": "Query names a domain and a DNS record type (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV, PTR) and asks whether a record of that type exists in public DNS. Example: \"Does google.com have an MX record?\" → DNS_RECORD_LOOKUP_GENERAL. Not: whether a domain is malicious or safe → URL_SCAN_VERDICT. Not: whether a TLS certificate is valid → SSL_VERIFICATION_CERT.",
+      "spec": {
+        "comparatorCode": 3,
+        "toleranceBps": 0,
+        "scale": 1,
+        "questionKeys": [
+          "google.com MX",
+          "cloudflare.com AAAA",
+          "github.com AAAA",
+          "example.invalid A"
+        ],
+        "questionTemplate": "Does the domain and record type {key} have a record in public DNS?",
+        "label": "DNS_RECORD_LOOKUP record exists",
+        "responseFormat": "{\"fields\":[{\"name\":\"has_record\",\"description\":\"Whether the DNS {type} lookup for {name} returned at least one record: 1 or true means yes, 0 or false means no\",\"type\":\"bool\",\"true_when\":[\"1\",\"true\",\"yes\"],\"false_when\":[\"false\",\"no\",\"0\"],\"scored\":true}],\"inputs\":[{\"name\":\"name\",\"description\":\"Domain name\",\"type\":\"string\"},{\"name\":\"record_type\",\"description\":\"DNS record type\",\"type\":\"enum\",\"allowed\":[\"A\",\"AAAA\",\"CNAME\",\"MX\",\"NS\",\"TXT\",\"SOA\",\"CAA\",\"SRV\",\"PTR\"]}]}",
+        "truthParams": "{}",
+        "fusion": ""
+      }
+    },
+    {
+      "intent": "LOAN_INTEREST_RATE_QUOTE_GENERAL",
+      "description": "Query names a published loan or mortgage benchmark rate and asks for its current value in percent. Example: \"What is the US bank prime loan rate?\" or \"What is the Freddie Mac 30-year fixed mortgage average?\" → LOAN_INTEREST_RATE_QUOTE_GENERAL. Not: a crypto lending pool yield → CRYPTO_YIELD_RATE_GENERAL. Not: a currency exchange rate → CURRENCY_EXCHANGE_CONVERT.",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 100,
+        "scale": 100,
+        "questionKeys": [
+          "the US bank prime loan rate",
+          "the Freddie Mac 30-year fixed mortgage average (latest weekly PMMS)"
+        ],
+        "questionTemplate": "What is {key}, in percent?",
+        "label": "LOAN_INTEREST_RATE_QUOTE published rate",
+        "responseFormat": "{\"fields\":[{\"name\":\"rate_pct\",\"description\":\"The published interest rate, in percent\",\"type\":\"number\",\"unit\":\"percent\",\"range\":[0,100],\"scored\":true}],\"inputs\":[{\"name\":\"rate\",\"description\":\"Which published rate\",\"type\":\"string\"}]}",
+        "truthParams": "{}",
+        "fusion": ""
+      }
+    },
+    {
+      "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+      "description": "Query names a token by symbol or contract address, with its chain, and asks for its current total supply in whole tokens. Example: \"What is the current total supply of USDC (0xA0b8...eB48) on Ethereum?\" → TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL. Not: how many addresses hold the token → TOKEN_HOLDER_COUNT_GENERAL. Not: the token's price → CRYPTO_PRICE_USD.",
+      "spec": {
+        "comparatorCode": 2,
+        "toleranceBps": 50,
+        "scale": 1,
+        "questionKeys": [
+          "USDC (0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48) on Ethereum",
+          "WBTC (0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599) on Ethereum",
+          "DAI (0x6B175474E89094C44Da98b954EedeAC495271d0F) on Ethereum"
+        ],
+        "questionTemplate": "What is the current total supply of {key}, in whole tokens?",
+        "label": "TOKEN_TOTAL_SUPPLY_VERIFY total supply",
+        "responseFormat": "{\"fields\":[{\"name\":\"total_supply\",\"description\":\"Current total supply of the token, in whole tokens (decimals applied)\",\"type\":\"number\",\"unit\":\"whole tokens\",\"range\":[0,1000000000000000.0],\"scored\":true}],\"inputs\":[{\"name\":\"token\",\"description\":\"Token symbol or contract address, and its chain\",\"type\":\"string\"}]}",
+        "truthParams": "{}",
+        "fusion": ""
+      }
+    }
+  ]
+}
