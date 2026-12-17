@@ -41,7 +41,7 @@ Owner writes on Sepolia/mainnet add `--gas-estimate-multiplier 110` when a send 
 |---|---|---|
 | Owner | one EOA today (warning) | **Safe multisig**, not the node key (C01) |
 | Treasury | same EOA today | **its own Safe**, not owner, not deployer (C07) |
-| Ledger charge cap | must be > 0 (live is 0: fix, C50) | **> 0, required**; node refuses to start at 0 |
+| Ledger charge cap | must be > 0 (Sepolia: 5,000 USDC, read 17 Dec) | **> 0, required**; node refuses to start at 0 |
 | Admin import | close it when the import is done (C12) | closed or not installed; row fails if open |
 | Node signing | raw key allowed | **Clef only**; raw keys refused |
 | x402 facilitator | Base Sepolia to Treasury (temporary) | one per quoted network (mainnet-runbook §1.2); **refund path for paid-but-undelivered is not built** (C73) |
