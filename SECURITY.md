@@ -26,7 +26,7 @@ How to audit the contracts, with tools and commands: [AUDIT_GUIDE.md](AUDIT_GUID
 
 | In scope | |
 |---|---|
-| Source | `contracts/evm/**` at commit `a1c5af2` of this repository (Telegraph monorepo `a6269ded`) |
+| Source | `contracts/evm/**` at release tag `season2-part2` (contracts unchanged since commit `a1c5af2`; Telegraph monorepo `a6269ded`) |
 | Deployment | the Ethereum Sepolia diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b` and the facets listed in `deployments/sepolia.json` |
 
 Out of scope: `contracts/script` and `contracts/tests` (tooling), `contracts/lib` (forge-std, OpenZeppelin),
