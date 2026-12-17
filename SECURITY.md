@@ -30,6 +30,8 @@ How to audit the contracts, with tools and commands: [AUDIT_GUIDE.md](AUDIT_GUID
 | Deployment | the Ethereum Sepolia diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b` and the facets listed in `deployments/sepolia.json` |
 
 Out of scope: `contracts/script` and `contracts/tests` (tooling), `contracts/lib` (forge-std, OpenZeppelin),
+code under `contracts/evm` that the deployment does not use (`evm/test/`, `evm/examples/`, `Port.sol`,
+`PortToken.sol`, `Proxy.sol`, `ProxyDataBuilder.sol`, and facets not listed in `deployments/sepolia.json`),
 the off-chain node, websites and third-party services, issues that need the owner or another privileged
 key to act against the protocol, gas-only optimisations, and anything already listed in
 `docs/ops/contracts.md` as a known limit.

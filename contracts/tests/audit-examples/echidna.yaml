@@ -1,0 +1,6 @@
+# echidna tests/audit-examples/FuzzProps.sol --contract FuzzProps --config tests/audit-examples/echidna.yaml
+testMode: property
+prefix: property_
+testLimit: 20000
+timeout: 30
+workers: 4
