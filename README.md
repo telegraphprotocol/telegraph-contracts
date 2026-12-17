@@ -39,6 +39,12 @@ Solidity 0.8.30, via-IR, `evm_version = prague`. Foundry 1.x.
 
 Check it against this checkout: `cd contracts && forge build && cd .. && scripts/mainnet/verify-deployment.sh deployments/sepolia.json`.
 
+## Audit the contracts
+
+Start with [AUDIT_GUIDE.md](AUDIT_GUIDE.md): scope, tools, commands, and how reports are judged.
+
 ## Report a vulnerability
 
-Privately, never in a public Issue: see [SECURITY.md](SECURITY.md).
+Only through GitHub's private reporting:
+https://github.com/telegraphprotocol/telegraph-contracts/security/advisories/new
+Not by email and not in a public Issue. Details: [SECURITY.md](SECURITY.md).

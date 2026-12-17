@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/telegraphprotocol/telegraph-contracts/security/advisories/new
+    about: Security findings go here only. Public Issues are visible to everyone.

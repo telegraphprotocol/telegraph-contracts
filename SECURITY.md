@@ -1,20 +1,26 @@
 # Security Policy
 
-**Report vulnerabilities in these contracts privately. Do not open a public Issue for them.**
+**Report vulnerabilities in these contracts privately, through GitHub. Do not use email or public Issues.**
 
 ## How to report
 
-Email **info@telegraphprotocol.com** with the subject `[SECURITY] Telegraph contracts vulnerability report`.
-If this repository's **Security** tab offers **Report a vulnerability**, you may use that instead.
+Open a private report here:
+**https://github.com/telegraphprotocol/telegraph-contracts/security/advisories/new**
+(or **Security** tab → **Report a vulnerability**; you need to be signed in to GitHub).
+
+Only you and the Telegraph maintainers can see your report. Other participants cannot see or copy it.
+GitHub records the submission time, which we use for first-to-report.
 
 Include:
 
 1. the contract and function (file and line at the commit below);
 2. the impact: what an attacker gains or what breaks, and who loses what;
 3. a reproduction: a Foundry test (`forge test --match-test <name>`) against this repository is best;
-4. your name or handle and a payout address, if the report is for the hackathon challenge.
+4. your Anjoman handle and a payout address, if the report is for the hackathon challenge.
 
-We confirm receipt and keep you updated while we verify and fix it.
+We reply in the report thread while we verify and fix it.
+
+How to audit the contracts, with tools and commands: [AUDIT_GUIDE.md](AUDIT_GUIDE.md).
 
 ## Scope
 
