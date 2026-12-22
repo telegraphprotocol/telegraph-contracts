@@ -35,6 +35,10 @@ contract PlanHarness is UpgradeDiamond {
         cuts = _planAll(diamond, want);
     }
 
+    function pauseCall(address diamond) external view returns (bytes memory) {
+        return _pauseCall(diamond);
+    }
+
     function upgradeAs(address diamond, address sender) external {
         _upgrade(diamond, false, 0, sender, address(0));
     }
@@ -50,8 +54,10 @@ contract PlanHarness is UpgradeDiamond {
 /// UpgradeDiamond against the live Sepolia diamond's routes (29-30 Nov): it
 /// used to stop on AdminImportFacet's 5 selectors. It must plan all three cuts,
 /// Replace every live selector (requalifyMiner onto MinerRegistryFacet,
-/// AdminImportFacet onto a fresh copy), Add MinerLifecycleFacet's and Remove nothing.
+/// AdminImportFacet onto a fresh copy), Add MinerLifecycleFacet's and Remove
+/// only setPaused(bool), which pause()/unpause() replace.
 contract UpgradeDiamondLivePlanTest is Test {
+    bytes4 internal constant SET_PAUSED = 0x16c38b3c;
     string internal constant SNAPSHOT = "tests/fixtures/sepolia-diamond-facets.txt";
     address internal constant LIVE = 0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b;
     uint256 internal constant SNAPSHOT_BLOCK = 12242780;
@@ -87,7 +93,7 @@ contract UpgradeDiamondLivePlanTest is Test {
         }
     }
 
-    function test_livePlanReplacesEverythingAndRemovesNothing() public {
+    function test_livePlanReplacesEverythingAndRemovesOnlySetPaused() public {
         address d = address(_snapshot());
         (UpgradeDiamond.Want[] memory want, IDiamondCut.FacetCut[][] memory cuts) = h.plan(d, false);
         _checkLivePlan(want, cuts);
@@ -205,9 +211,15 @@ contract UpgradeDiamondLivePlanTest is Test {
         assertFalse(SettlementFacet(d).paused());
 
         vm.prank(owner);
-        SettlementFacet(d).setPaused(true);
+        SettlementFacet(d).pause();
         assertEq(_upgradeEvents(d, owner), "C C C ");
         assertTrue(SettlementFacet(d).paused());
+    }
+
+    /// A diamond from before the split is paused with setPaused(true); a new one with pause().
+    function test_pauseCallMatchesTheDiamond() public {
+        assertEq(h.pauseCall(address(_snapshot())), abi.encodeWithSignature("setPaused(bool)", true));
+        assertEq(h.pauseCall(h.fresh(address(this))), abi.encodeCall(SettlementFacet.pause, ()));
     }
 
     /// The diamond's PausedSet (P1/P0) and DiamondCut (C) events during one owner upgrade, in order.
@@ -249,9 +261,13 @@ contract UpgradeDiamondLivePlanTest is Test {
     function _checkLivePlan(UpgradeDiamond.Want[] memory want, IDiamondCut.FacetCut[][] memory cuts) internal {
         assertEq(cuts.length, 3);
         _index(cuts);
-        // Every live selector is Replaced, onto the facet that wants it; nothing is Removed.
+        // Every live selector is Replaced, onto the facet that wants it; only setPaused is Removed.
         for (uint256 i = 0; i < liveSels.length; i++) {
             bytes4 s = liveSels[i];
+            if (s == SET_PAUSED) {
+                assertEq(act[s], uint256(IDiamondCut.FacetCutAction.Remove) + 1, "setPaused not Removed");
+                continue;
+            }
             assertEq(act[s], uint256(IDiamondCut.FacetCutAction.Replace) + 1, vm.toString(abi.encodePacked(s)));
             assertEq(to[s], _wantFacet(want, s));
         }
@@ -299,7 +315,11 @@ contract UpgradeDiamondLivePlanTest is Test {
         for (uint256 g = 0; g < cuts.length; g++) {
             for (uint256 i = 0; i < cuts[g].length; i++) {
                 IDiamondCut.FacetCut memory c = cuts[g][i];
-                assertTrue(c.action != IDiamondCut.FacetCutAction.Remove, "a Remove in the plan");
+                assertTrue(
+                    c.action != IDiamondCut.FacetCutAction.Remove
+                        || (c.functionSelectors.length == 1 && c.functionSelectors[0] == SET_PAUSED),
+                    "a Remove in the plan"
+                );
                 for (uint256 j = 0; j < c.functionSelectors.length; j++) {
                     bytes4 s = c.functionSelectors[j];
                     assertEq(act[s], 0, "selector planned twice");

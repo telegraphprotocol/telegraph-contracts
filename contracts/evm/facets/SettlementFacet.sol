@@ -196,8 +196,8 @@ contract SettlementFacet {
     /// 120-second promotion fallback to the next validator in sequence. A
     /// single address will silently centralise settlement otherwise.
     ///
-    /// The owner does not gate submitEpoch itself: settlement is an automated
-    /// per-epoch loop run by this key, with the owner only as a manual override.
+    /// The owner does not gate submitEpoch itself and cannot submit: settlement
+    /// is an automated per-epoch loop run by this key; the owner only rotates it.
     function setSettlementOracle(address oracle) external {
         LibSettlementConfigOps.setSettlementOracle(oracle);
     }
@@ -210,9 +210,14 @@ contract SettlementFacet {
 
     /// @notice The owner's emergency stop for everything the node key does with
     /// money (audit F-03; see LibPause). Users can still deposit, withdraw and
-    /// claim live roots while it is on.
-    function setPaused(bool paused_) external {
-        LibSettlementConfigOps.setPaused(paused_);
+    /// claim live roots while it is on. Pause and unpause are separate
+    /// selectors so an access manager can give them to different tiers.
+    function pause() external {
+        LibSettlementConfigOps.setPaused(true);
+    }
+
+    function unpause() external {
+        LibSettlementConfigOps.setPaused(false);
     }
 
     function paused() external view returns (bool) {

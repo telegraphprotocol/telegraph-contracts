@@ -299,12 +299,12 @@ contract MinerRegistryFacetTest is Test {
     function test_Register_PriceFitsItsPackedField() public {
         vm.prank(miner1);
         vm.expectRevert("MinerRegistryFacet: price too high");
-        facet.registerMiner("ipfs://QmSomeHash1", YAML_HASH_1, feeAddr1, uint256(type(uint96).max) + 1, intentsSingle);
+        facet.registerMiner("ipfs://QmSomeHash1", YAML_HASH_1, feeAddr1, 1_000_001, intentsSingle);
 
         vm.prank(miner1);
-        uint256 id = facet.registerMiner("ipfs://QmSomeHash1", YAML_HASH_1, feeAddr1, type(uint96).max, intentsSingle);
+        uint256 id = facet.registerMiner("ipfs://QmSomeHash1", YAML_HASH_1, feeAddr1, 1_000_000, intentsSingle);
         (address m,,, bool active,, address fee, uint256 price,) = facet.getMiner(id);
-        assertEq(price, type(uint96).max);
+        assertEq(price, 1_000_000);
         assertEq(fee, feeAddr1, "the price does not spill into the fee address");
         assertEq(m, miner1);
         assertTrue(active);

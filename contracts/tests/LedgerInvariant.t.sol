@@ -119,12 +119,12 @@ contract LedgerHandler is Test {
 
     function pause() public step {
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
     }
 
     function unpause() public step {
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
     }
 
     /// Every challenge, with valid proofs, on a challengeable honest root: each must say "no violation" (H1).
@@ -219,7 +219,7 @@ contract LedgerHandler is Test {
             return;
         }
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
 
         uint256 lim = L.challengeLimitOf(u);
         if (lim == type(uint256).max) return;
@@ -239,11 +239,11 @@ contract LedgerHandler is Test {
             return;
         }
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         ran["selfChallenge"]++;
     }
 
-    /// I-8: the owner submits a root lowering a leaf of the newest pending root
+    /// I-8: the settlement key submits a root lowering a leaf of the newest pending root
     /// to its active value; the node builds on it; the owner vetoes it, and
     /// with it the node's root. The node's next root must be unchallengeable.
     function ownerLowersLeaf(uint256 who) public step {
@@ -260,7 +260,7 @@ contract LedgerHandler is Test {
             if (pc > ac) u = x;
         }
         if (u == address(0)) return;
-        uint256 q = _submitLeaves(_withCharge(leavesOf[P], u, ac), owner);
+        uint256 q = _submitLeaves(_withCharge(leavesOf[P], u, ac), keeper);
         if (q == 0) return;
         uint256 r = _honestSubmit();
         uint256 e = L.ledgerRoot(uint64(q)).epochId;
@@ -288,7 +288,7 @@ contract LedgerHandler is Test {
             _fallback(actors[i]);
         }
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         uint256[] memory p = _pending();
         for (uint256 i = 0; i < p.length; i++) {
             _activate(p[i]);

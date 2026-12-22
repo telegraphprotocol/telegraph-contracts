@@ -10,6 +10,7 @@ import "../libraries/LibRevenue.sol";
 import "../libraries/LibProtocolFees.sol";
 import "../libraries/LibPause.sol";
 import "../libraries/LibGasRefund.sol";
+import "../libraries/LibCallbackFee.sol";
 import "../libraries/LibQuorum.sol";
 import "../libraries/LibDiamond.sol";
 import "../interfaces/IERC8183Job.sol";
@@ -162,29 +163,34 @@ contract JobFacet is IERC8183Job {
         address[] memory miners,
         OnChainData calldata response
     ) internal {
+        // Read before settle/callback: a callback creating the job 4,096 later reuses this slot.
+        address agent = LibJobRing.at(jobId).agent;
         LibJobOps.settle(jobId, outputHash, miners);
+        bool ran;
         if (callback.code.length > 0) {
             uint256 g = gasleft();
             try ISubnetReceiverContract(callback).subnetMessage{gas: LibParams.callbackGas()}(
                 jobId, true, response, ""
-            ) {} catch {
+            ) {
+                ran = true;
+            } catch {
                 emit JobCallbackFailed(jobId);
             }
             LibGasRefund.exclude(g - gasleft()); // the node key pays the callback's gas (N1)
         }
+        LibCallbackFee.settleOut(jobId, agent, ran, msg.sender);
     }
 
-    /// @notice transitionToTerminal paying every miner whose answer the
-    /// delivered one uses (Ahmed, 2026-11-13): each one call at the job's
-    /// price from what the agent reserved (maxBudget), the rest released to
-    /// its ledger (LibJobOps.settle). miners[0] is the job's miner; a wallet is
+    /// @notice transitionToTerminal paying every miner registration whose answer
+    /// the delivered one uses (each at its own registration's minPriceUsdc x
+    /// intent demand multiplier, capped at quote, from maxBudget; rest released
+    /// to agent's ledger). minerIds[0] is the job's miner; a registration id is
     /// paid at most once per job ("duplicate miner"). The quorum signs
-    /// resolveJobMessage, so the sender can change neither the miners nor the
-    /// answer.
+    /// resolveJobMessage (V3 tag), binding the exact registration ids.
     function resolveJob(
         uint256 jobId,
         bytes32 outputHash,
-        address[] calldata miners,
+        uint256[] calldata minerIds,
         bytes calldata aggSig,
         uint256 signerBitmap,
         OnChainData calldata response
@@ -196,29 +202,44 @@ contract JobFacet is IERC8183Job {
         DiamondStorage.Job storage job = LibJobRing.live(jobId);
         require(job.state == DiamondStorage.JobState.Funded, "job not fundable");
         if (!ds.blsBypassJobEnabled) {
-            LibQuorum.verify(ds, resolveJobMessage(jobId, outputHash, miners, response), aggSig, signerBitmap);
+            LibQuorum.verify(ds, resolveJobMessage(jobId, outputHash, minerIds, response), aggSig, signerBitmap);
         }
-        require(miners.length > 0, "zero miner");
-        for (uint256 i = 0; i < miners.length; i++) {
-            require(miners[i] != address(0), "zero miner");
+        require(minerIds.length > 0, "zero miner");
+        for (uint256 i = 0; i < minerIds.length; i++) {
+            require(minerIds[i] != 0, "zero miner");
             for (uint256 k = 0; k < i; k++) {
-                require(miners[k] != miners[i], "duplicate miner");
+                require(minerIds[k] != minerIds[i], "duplicate miner");
             }
         }
-        _settle(jobId, job.callback, outputHash, miners, response);
+        address agent = job.agent;
+        LibJobOps.settleByIds(jobId, outputHash, minerIds);
+        bool ran;
+        if (job.callback.code.length > 0) {
+            uint256 g = gasleft();
+            try ISubnetReceiverContract(job.callback).subnetMessage{gas: LibParams.callbackGas()}(
+                jobId, true, response, ""
+            ) {
+                ran = true;
+            } catch {
+                emit JobCallbackFailed(jobId);
+            }
+            LibGasRefund.exclude(g - gasleft());
+        }
+        LibCallbackFee.settleOut(jobId, agent, ran, msg.sender);
         LibGasRefund.refund(startGas);
     }
 
-    /// Tag of resolveJob's message: never read as jobMessage's or an epoch's.
-    bytes32 internal constant JOB_PAID_TAG = keccak256("TELEGRAPH_JOB_RESOLUTION_V2");
+    /// Tag of resolveJob's message (V3 = registration ids): never read as jobMessage's, V2, or an epoch's.
+    bytes32 internal constant JOB_PAID_TAG = keccak256("TELEGRAPH_JOB_RESOLUTION_V3");
 
-    /// @notice The message the quorum signs for resolveJob: jobMessage with
-    /// every paid miner in place of the one.
-    function resolveJobMessage(uint256 jobId, bytes32 outputHash, address[] calldata miners, OnChainData calldata response)
-        public
-        view
-        returns (bytes32)
-    {
+    /// @notice The message the quorum signs for resolveJob: binds chain, V3 tag,
+    /// validator set, job, outputHash, registration ids, and callback response.
+    function resolveJobMessage(
+        uint256 jobId,
+        bytes32 outputHash,
+        uint256[] calldata minerIds,
+        OnChainData calldata response
+    ) public view returns (bytes32) {
         return keccak256(
             abi.encode(
                 block.chainid,
@@ -226,7 +247,7 @@ contract JobFacet is IERC8183Job {
                 DiamondStorage.getStorage().validatorSetId,
                 jobId,
                 outputHash,
-                keccak256(abi.encode(miners)),
+                keccak256(abi.encode(minerIds)),
                 keccak256(abi.encode(response))
             )
         );
@@ -290,18 +311,8 @@ contract JobFacet is IERC8183Job {
     /// duplicating six lines is cheaper than another library import in the diamond's
     /// constructor gas budget (M-10). Any change here must be mirrored there.
     function _enforceCanResolveJob(DiamondStorage.AppStorage storage ds) internal view {
-        if (ds.settlementOracle != address(0)) {
-            require(
-                msg.sender == ds.settlementOracle || msg.sender == LibDiamond.contractOwner(),
-                "not authorized to resolve job"
-            );
-            return;
-        }
-        require(
-            (ds.volumeOracle != address(0) && msg.sender == ds.volumeOracle)
-                || msg.sender == LibDiamond.contractOwner(),
-            "not authorized to resolve job"
-        );
+        address oracle = ds.settlementOracle != address(0) ? ds.settlementOracle : ds.volumeOracle;
+        require(oracle != address(0) && msg.sender == oracle, "not authorized to resolve job");
     }
 
     function setJobBasePrice(uint256 price) external {
@@ -311,6 +322,20 @@ contract JobFacet is IERC8183Job {
         require(price <= bound, "job price above the bound");
         ds.jobBasePrice = price;
         emit JobBasePriceSet(price);
+    }
+
+    /// @notice Flat USDC fee escrowed per job with a callback (default 0 = off, max 1 USDC).
+    function setCallbackFee(uint256 amount) external {
+        LibDiamond.enforceIsContractOwner();
+        LibCallbackFee.setFee(amount);
+    }
+
+    function callbackFee() external view returns (uint256) {
+        return LibCallbackFee.fee();
+    }
+
+    function callbackFeeOf(uint256 jobId) external view returns (uint256) {
+        return LibCallbackFee.feeOf(jobId);
     }
 
     /// @notice A job's record while it is in LibJobRing; once its slot holds a
@@ -330,7 +355,7 @@ contract JobFacet is IERC8183Job {
             intentId: j.intentId,
             callback: j.callback,
             budget: j.budget,
-            minerPayment: LibJobRing.price(j), // one call; budget / price = the calls it pays for
+            minerPayment: LibJobRing.price(j), // the base quote; each payee settles at its own price (Ahmad, 18 Dec #13)
             protocolFee: 0,
             state: j.state == DiamondStorage.JobState.Funded
                 ? IERC8183Job.State.Funded

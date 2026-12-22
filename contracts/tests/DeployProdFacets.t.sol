@@ -140,7 +140,8 @@ contract DeployProdFacetsTest is Test {
         assertTrue(_routed(c, AdminFacet.owner.selector), "owner");
         assertTrue(_routed(c, ViewFacet.usdcToken.selector), "usdcToken");
         assertTrue(_routed(c, ViewFacet.machinaToken.selector), "machinaToken");
-        assertTrue(_routed(c, SettlementFacet.setPaused.selector), "setPaused");
+        assertTrue(_routed(c, SettlementFacet.pause.selector), "pause");
+        assertTrue(_routed(c, SettlementFacet.unpause.selector), "unpause");
         assertTrue(_routed(c, SettlementFacet.submitEpoch.selector), "submitEpoch");
         // The ledger: what the node probes at startup and what users call.
         assertTrue(_routed(c, LedgerFacet.activeLedgerRoot.selector), "activeLedgerRoot");

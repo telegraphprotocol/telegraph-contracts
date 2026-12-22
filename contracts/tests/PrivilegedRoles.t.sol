@@ -19,14 +19,9 @@ contract ProdDiamondBuilder is DeployProd {
     }
 }
 
-/// MN-133: every owner function DeployProd routes refuses everyone but the
-/// owner with exactly "not the owner" (an argument check that ran first would
-/// hide a missing gate), the pending owner included, and the old owner after a
-/// handover.
-contract PrivilegedRolesTest is Test {
-    address internal owner = address(0x0A11CE);
+/// Every owner function DeployProd routes, shared with AccessManagerTiers.t.sol.
+abstract contract OwnerCallList is Test {
     address internal stranger = address(0x5713A9);
-    address internal next = address(0x5AFE);
     address internal diamond;
 
     struct Call {
@@ -34,16 +29,13 @@ contract PrivilegedRolesTest is Test {
         bytes data;
     }
 
-    function setUp() public {
+    /// A DeployProd diamond owned by `owner_`, with PricingFacet.
+    function _buildProd(address owner_) internal returns (address d) {
         ProdDiamondBuilder b = new ProdDiamondBuilder();
-        diamond = b.build(owner);
+        d = b.build(owner_);
         IDiamondCut.FacetCut[] memory c = b.pricingCut();
-        vm.prank(owner);
-        IDiamondCut(diamond).diamondCut(c, address(0), "");
-    }
-
-    function _notTheOwner() internal pure returns (bytes memory) {
-        return abi.encodeWithSignature("Error(string)", "not the owner");
+        vm.prank(owner_);
+        IDiamondCut(d).diamondCut(c, address(0), "");
     }
 
     /// Every owner-gated function DeployProd routes (patterns A and C, plus
@@ -56,7 +48,7 @@ contract PrivilegedRolesTest is Test {
         string[] memory names = new string[](0);
         uint8[] memory kinds = new uint8[](0);
         uint256[4] memory tiers;
-        c = new Call[](58);
+        c = new Call[](61);
         uint256 i;
         c[i++] = Call("setEntryFees", abi.encodeCall(AdminFacet.setEntryFees, (new address[](0), new uint256[](0))));
         c[i++] = Call("setStartChain", abi.encodeCall(AdminFacet.setStartChain, ("x")));
@@ -116,7 +108,9 @@ contract PrivilegedRolesTest is Test {
         c[i++] = Call("setVolumeOracle", abi.encodeCall(PricingFacet.setVolumeOracle, (stranger)));
         c[i++] = Call("setMinBlockSpacing", abi.encodeCall(SettlementFacet.setMinBlockSpacing, (1)));
         c[i++] = Call("setSettlementOracle", abi.encodeCall(SettlementFacet.setSettlementOracle, (stranger)));
-        c[i++] = Call("setPaused", abi.encodeCall(SettlementFacet.setPaused, (true)));
+        c[i++] = Call("pause", abi.encodeCall(SettlementFacet.pause, ()));
+        c[i++] = Call("unpause", abi.encodeCall(SettlementFacet.unpause, ()));
+        c[i++] = Call("approveRootsThrough", abi.encodeCall(EntitlementFacet.approveRootsThrough, (1)));
         c[i++] = Call("setTreasury", abi.encodeCall(TreasuryFacet.setTreasury, (payable(stranger))));
         c[i++] = Call("rescueERC20", abi.encodeCall(TreasuryFacet.rescueERC20, (stranger, stranger, 1)));
         c[i++] = Call("emergencyWithdraw", abi.encodeCall(TreasuryFacet.emergencyWithdraw, (stranger, stranger, 1)));
@@ -126,6 +120,7 @@ contract PrivilegedRolesTest is Test {
         c[i++] = Call(
             "setValidatorRegistrationOpen", abi.encodeCall(ValidatorRegistryFacet.setValidatorRegistrationOpen, (true))
         );
+        c[i++] = Call("approveValidatorSeat", abi.encodeCall(ValidatorRegistryFacet.approveValidatorSeat, (stranger, true)));
         c[i++] = Call("recomputeActiveSet", abi.encodeCall(ValidatorRegistryFacet.recomputeActiveSet, ()));
         c[i++] = Call("setGasRefundMaxPrice", abi.encodeCall(WalletFacet.setGasRefundMaxPrice, (1)));
         c[i++] = Call("setGasRefundOverhead", abi.encodeCall(WalletFacet.setGasRefundOverhead, (20_000)));
@@ -133,6 +128,23 @@ contract PrivilegedRolesTest is Test {
         c[i++] = Call("blacklistWallet", abi.encodeCall(WebSocketFacet.blacklistWallet, (stranger)));
         c[i++] = Call("unblacklistWallet", abi.encodeCall(WebSocketFacet.unblacklistWallet, (stranger)));
         assert(i == c.length);
+    }
+}
+
+/// MN-133: every owner function DeployProd routes refuses everyone but the
+/// owner with exactly "not the owner" (an argument check that ran first would
+/// hide a missing gate), the pending owner included, and the old owner after a
+/// handover.
+contract PrivilegedRolesTest is OwnerCallList {
+    address internal owner = address(0x0A11CE);
+    address internal next = address(0x5AFE);
+
+    function setUp() public {
+        diamond = _buildProd(owner);
+    }
+
+    function _notTheOwner() internal pure returns (bytes memory) {
+        return abi.encodeWithSignature("Error(string)", "not the owner");
     }
 
     function _assertAllRefused(address caller) internal {
@@ -174,7 +186,7 @@ contract PrivilegedRolesTest is Test {
         AdminFacet(diamond).transferOwnership(next);
         _assertAllRefused(next);
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
     }
 
     /// After a handover the old owner is refused everywhere.
@@ -185,13 +197,14 @@ contract PrivilegedRolesTest is Test {
         AdminFacet(diamond).acceptOwnership();
         _assertAllRefused(owner);
         vm.prank(next);
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
     }
 }
 
-/// Role-or-owner gates: the role keeps its key and the owner is the manual
-/// override; a stranger and a pending owner are refused.
-contract RoleOrOwnerTest is FlywheelFixture {
+/// Role gates: only the role's key passes. The owner rotates keys but never
+/// acts as the node or the watcher (Decision 1); a stranger and a pending owner
+/// are refused too.
+contract RoleOnlyTest is FlywheelFixture {
     address internal stranger = address(0x5713A9);
     address internal next = address(0x5AFE);
 
@@ -206,56 +219,55 @@ contract RoleOrOwnerTest is FlywheelFixture {
         SettlementFacet(diamond).submitEpoch(epochId, LibEntitlement.protocolStateRoot(_emptyRoots()), hex"", 0, 0, none);
     }
 
-    function test_settlementKeyOrOwnerSubmits() public {
+    function test_onlySettlementKeySubmits() public {
         LibLedger.Header memory none = _emptyHeader();
         bytes32 psr = LibEntitlement.protocolStateRoot(_emptyRoots());
-        vm.prank(stranger);
-        vm.expectRevert("not authorized to submit epoch");
-        SettlementFacet(diamond).submitEpoch(1, psr, hex"", 0, 0, none);
-        vm.prank(next);
-        vm.expectRevert("not authorized to submit epoch");
-        SettlementFacet(diamond).submitEpoch(1, psr, hex"", 0, 0, none);
-        _submit(keeper, 1);
-        _submit(owner, 2);
-    }
-
-    function test_settlementKeyOrOwnerResolvesJobs() public {
-        vm.prank(stranger);
-        vm.expectRevert("not authorized to resolve job");
-        JobFacet(diamond).failJob(1, 1, hex"", 0);
-        vm.prank(next);
-        vm.expectRevert("not authorized to resolve job");
-        JobFacet(diamond).failJob(1, 1, hex"", 0);
-        bytes memory refused = abi.encodeWithSignature("Error(string)", "not authorized to resolve job");
-        address[2] memory allowed = [keeper, owner];
-        for (uint256 i = 0; i < 2; i++) {
-            vm.prank(allowed[i]);
-            (, bytes memory ret) = diamond.call(abi.encodeCall(JobFacet.failJob, (1, 1, hex"", 0)));
-            assertTrue(keccak256(ret) != keccak256(refused), "the key and the owner pass the gate");
+        address[3] memory refused = [stranger, next, owner];
+        for (uint256 i = 0; i < 3; i++) {
+            vm.prank(refused[i]);
+            vm.expectRevert("not authorized to submit epoch");
+            SettlementFacet(diamond).submitEpoch(1, psr, hex"", 0, 0, none);
         }
+        _submit(keeper, 1);
     }
 
-    function test_guardianOrOwnerHalts() public {
+    function test_onlySettlementKeyResolvesJobs() public {
+        OnChainData memory resp;
+        uint256[] memory miners = new uint256[](0);
+        address[3] memory refused = [stranger, next, owner];
+        for (uint256 i = 0; i < 3; i++) {
+            vm.prank(refused[i]);
+            vm.expectRevert("not authorized to resolve job");
+            JobFacet(diamond).failJob(1, 1, hex"", 0);
+            vm.prank(refused[i]);
+            vm.expectRevert("not authorized to resolve job");
+            JobFacet(diamond).resolveJob(1, bytes32(0), miners, hex"", 0, resp);
+        }
+        bytes memory gate = abi.encodeWithSignature("Error(string)", "not authorized to resolve job");
+        vm.prank(keeper);
+        (, bytes memory ret) = diamond.call(abi.encodeCall(JobFacet.failJob, (1, 1, hex"", 0)));
+        assertTrue(keccak256(ret) != keccak256(gate), "the key passes the gate");
+    }
+
+    function test_onlyGuardianHalts() public {
         address g = address(0x6A2D);
         vm.prank(next);
         AdminFacet(diamond).acceptOwnership();
         vm.prank(next);
         LedgerFacet(diamond).setLedgerGuardian(g);
-        address[2] memory refused = [stranger, owner]; // owner: the old one, after the handover
-        for (uint256 i = 0; i < 2; i++) {
+        address[3] memory refused = [stranger, owner, next]; // owner: the old one; next: the owner now
+        for (uint256 i = 0; i < 3; i++) {
             vm.prank(refused[i]);
             vm.expectRevert("ledger: not the guardian");
             LedgerFacet(diamond).guardianHalt();
         }
         vm.prank(g);
         LedgerFacet(diamond).guardianHalt();
-        vm.prank(next);
-        LedgerFacet(diamond).guardianHalt();
     }
 
-    function test_registrationClosedToAllButTheOwner() public {
-        address[2] memory refused = [stranger, next];
-        for (uint256 i = 0; i < 2; i++) {
+    function test_registrationClosedToAllIncludingTheOwner() public {
+        address[3] memory refused = [stranger, next, owner];
+        for (uint256 i = 0; i < 3; i++) {
             vm.prank(refused[i]);
             vm.expectRevert("validator registration is closed");
             ValidatorRegistryFacet(diamond).registerValidatorProfile(stranger, hex"", hex"", 0);

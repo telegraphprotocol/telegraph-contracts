@@ -5,6 +5,7 @@ import "../libraries/DiamondStorage.sol";
 import "../libraries/LibLedger.sol";
 import "../libraries/LibLedgerUserOps.sol";
 import "../libraries/LibLedgerActivationOps.sol";
+import "../libraries/LibRootAttest.sol";
 import "../libraries/LibPause.sol";
 import "../libraries/LibGasRefund.sol";
 import "../libraries/LibDiamond.sol";
@@ -124,14 +125,12 @@ contract LedgerFacet {
         LibGasRefund.refund(startGas); // the node key's gas, from the Gas Subsidy Pool
     }
 
-    /// @notice The guardian (the watcher's key) or the owner vetoes every
-    /// pending root and pauses, e.g. when a root's leaf file is missing. It
-    /// cannot unpause, spend or change anything else; the owner unpauses.
+    /// @notice The guardian (the watcher's key) vetoes every pending root and
+    /// pauses, e.g. when a root's leaf file is missing. It cannot unpause, spend
+    /// or change anything else; the owner unpauses. The owner itself pauses and
+    /// vetoes through its own functions, never as the watcher.
     function guardianHalt() external {
-        require(
-            msg.sender == LibLedger.layout().guardian || msg.sender == LibDiamond.contractOwner(),
-            "ledger: not the guardian"
-        );
+        require(msg.sender == LibLedger.layout().guardian, "ledger: not the guardian");
         LibLedger.halt();
     }
 
@@ -233,9 +232,10 @@ contract LedgerFacet {
         if (!inRing) return (false, false, false, false, 0);
         vetoed = LibLedger.isVetoed(r);
         challengeable = LibLedger.challengeable(r, seq);
-        activatesAt = uint256(r.acceptedAt) + LibLedger.delay();
+        uint256 d = LibLedger.delay();
+        activatesAt = uint256(r.acceptedAt) + d;
         activatable = !vetoed && seq > LibLedger.layout().activeSeq && block.timestamp >= activatesAt
-            && !LibPause.layout().paused;
+            && !LibPause.layout().paused && (d == 0 || seq <= LibRootAttest.layout().verifiedThrough);
     }
 
     function ledgerTotals()

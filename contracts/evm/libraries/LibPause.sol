@@ -6,7 +6,7 @@ pragma solidity ^0.8.4;
 /// node key does with money runs: epoch settlement, swap tranches, x402
 /// credits, job resolution, proposing or activating entitlement roots. What
 /// users do keeps working: deposits, withdrawals, and claims against roots
-/// that are already live. Set by SettlementFacet.setPaused.
+/// that are already live. Set by SettlementFacet.pause and unpause.
 library LibPause {
     bytes32 internal constant POSITION = keccak256("telegraph.pause.v1");
 

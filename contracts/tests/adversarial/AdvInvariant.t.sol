@@ -24,8 +24,11 @@ contract EconHandler is Test {
     uint256 public claimedByEval;
     uint256[5] public ran; // activations, entitlement activations, withdrawals, jobs ended, submits
 
-    constructor(address d, address n, address token) {
+    uint256[2] internal minerIds;
+
+    constructor(address d, address n, address token, uint256 m1, uint256 m2) {
         (diamond, node, usdc) = (d, n, SimpleERC20(token));
+        minerIds = [m1, m2];
     }
 
     function _now() internal view returns (uint256) {
@@ -171,9 +174,9 @@ contract EconHandler is Test {
     function endJob(uint256 pick, uint256 how) external {
         if (jobs.length == 0) return;
         uint256 id = jobs[pick % jobs.length];
-        address[] memory m = new address[](1 + how % 2);
-        m[0] = address(0x3141);
-        if (m.length == 2) m[1] = address(0x3142);
+        uint256[] memory m = new uint256[](1 + how % 2);
+        m[0] = minerIds[0];
+        if (m.length == 2) m[1] = minerIds[1];
         OnChainData memory none;
         how = how % 4;
         if (how < 2) {
@@ -203,9 +206,22 @@ contract EconHandler is Test {
 contract AdvInvariantTest is AdvEconBase {
     EconHandler internal h;
 
+    function _reg(address who, string memory tag) internal returns (uint256) {
+        string[] memory intents = new string[](1);
+        intents[0] = FX;
+        usdc.mint(who, 2 * USDC);
+        vm.startPrank(who);
+        usdc.approve(diamond, type(uint256).max);
+        uint256 id = MinerRegistryFacet(diamond).registerMiner(tag, keccak256(bytes(tag)), who, 1 * USDC, intents);
+        vm.stopPrank();
+        return id;
+    }
+
     function setUp() public override {
         super.setUp();
-        h = new EconHandler(diamond, node, address(usdc));
+        uint256 m1 = _reg(address(0x3141), "ipfs://3141");
+        uint256 m2 = _reg(address(0x3142), "ipfs://3142");
+        h = new EconHandler(diamond, node, address(usdc), m1, m2);
         vm.prank(owner);
         TreasuryFacet(diamond).setTreasury(treasury);
         targetContract(address(h));

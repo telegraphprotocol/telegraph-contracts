@@ -7,6 +7,7 @@ import "../evm/libraries/DiamondStorage.sol";
 import "../evm/test/SimpleERC20.sol";
 import "../evm/libraries/LibDiamond.sol";
 import "../evm/libraries/LibParams.sol";
+import "../evm/libraries/LibLedger.sol";
 
 contract ValidatorRegistryHarness is ValidatorRegistryFacet {
     function __setMachinaToken(address token) external {
@@ -42,6 +43,11 @@ contract ValidatorRegistryHarness is ValidatorRegistryFacet {
         LibParams.Layout storage l = LibParams.layout();
         l.params = p;
         l.set = true;
+    }
+
+    function __roles() external view returns (address o, address s, address v, address g) {
+        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        return (LibDiamond.contractOwner(), ds.settlementOracle, ds.volumeOracle, LibLedger.layout().guardian);
     }
 
     function __openRegistration() external {
@@ -102,7 +108,7 @@ contract ValidatorRegistryFacetTest is Test {
 
     // Closed by default: one validator runs the network, and an outsider in
     // the active set would raise tau() past what it can sign alone.
-    function test_RegistrationClosedByDefaultExceptForOwners() public {
+    function test_RegistrationClosedByDefaultEvenForTheOwner() public {
         ValidatorRegistryHarness closed = new ValidatorRegistryHarness();
         closed.__setMachinaToken(address(machina));
         assertFalse(closed.validatorRegistrationOpen());
@@ -116,8 +122,45 @@ contract ValidatorRegistryFacetTest is Test {
 
         closed.__setOwner(validator1);
         vm.prank(validator1);
+        vm.expectRevert("validator registration is closed");
         closed.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
-        assertTrue(closed.isActiveValidator(operator1), "an owner may register while closed");
+    }
+
+    /// The owner (tier 1) seats one named manager while registration stays
+    /// closed; the approval is used up and grants no other role (Decision 16).
+    function test_ApprovedSeatRegistersWhileClosed() public {
+        ValidatorRegistryHarness closed = new ValidatorRegistryHarness();
+        closed.__setMachinaToken(address(machina));
+        closed.__setOwner(address(this));
+        machina.mint(validator1, 100 ether);
+
+        vm.prank(validator1);
+        vm.expectRevert("not the owner");
+        closed.approveValidatorSeat(validator1, true);
+        closed.approveValidatorSeat(validator1, true);
+        assertTrue(closed.validatorSeatApproved(validator1));
+        (address o, address s, address v, address g) = closed.__roles();
+
+        vm.prank(operator1); // anyone else is still refused
+        vm.expectRevert("validator registration is closed");
+        closed.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
+
+        vm.startPrank(validator1);
+        machina.approve(address(closed), 100 ether);
+        closed.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
+        vm.stopPrank();
+        assertTrue(closed.isActiveValidator(operator1));
+        assertFalse(closed.validatorSeatApproved(validator1), "used up");
+        assertFalse(closed.validatorRegistrationOpen(), "still closed");
+        (address o2, address s2, address v2, address g2) = closed.__roles();
+        assertTrue(o == o2 && s == s2 && v == v2 && g == g2, "registration granted a role");
+
+        // Withdrawn before use: refused.
+        closed.approveValidatorSeat(address(0xAAA2), true);
+        closed.approveValidatorSeat(address(0xAAA2), false);
+        vm.prank(address(0xAAA2));
+        vm.expectRevert("validator registration is closed");
+        closed.registerValidatorProfile(address(0xB0B2), PUBKEY_1, POPSIG_1, 100 ether);
     }
 
     function test_OnlyOwnerOpensRegistration() public {

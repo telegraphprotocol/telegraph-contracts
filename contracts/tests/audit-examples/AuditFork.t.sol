@@ -9,7 +9,7 @@ interface ILive {
     function usdcToken() external view returns (address);
     function obligations(address token) external view returns (uint256);
     function facetAddresses() external view returns (address[] memory);
-    function setPaused(bool p) external;
+    function pause() external;
 }
 
 interface IBal {
@@ -41,7 +41,7 @@ contract AuditFork is Test {
     function test_forkOutsiderCannotPause() public {
         vm.prank(address(0xBAD));
         vm.expectRevert("not the owner");
-        LIVE.setPaused(true);
+        LIVE.pause();
         assertFalse(LIVE.paused());
     }
 }

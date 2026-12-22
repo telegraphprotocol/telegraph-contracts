@@ -72,7 +72,6 @@
         ],
         "questionTemplate": "What is the CVSS v3 base score of {key}?",
         "label": "CVE_LOOKUP_CVSS base score",
-        "fusion": "{\"mode\":0,\"pass\":7000,\"low\":3000,\"floor\":1000,\"span\":5000}",
         "responseFormat": "{\"fields\":[{\"name\":\"cvss_score\",\"description\":\"CVSS v3 base score of {key}\",\"type\":\"number\",\"unit\":\"points out of 10\",\"range\":[0,10],\"scored\":true}]}",
         "truthParams": "{}"
       }

@@ -194,17 +194,8 @@ contract DeployProd is Script {
             console.log("Volume oracle set to:", volumeOracle);
         }
 
-        // ── Register a real validator, or open the bypass only when asked to.
-        // This is the merged TEL-33/TEL-40 registry; it replaces the old
-        // setBLSKey/blsPublicKey[0]==0 dev-mode convention entirely. See
-        // docs/superpowers/specs/2026-09-07-bls-aggregate-signing-design.md.
-        //
-        // USDC launch: one validator, BLS bypass on (the node key settles alone,
-        // behind the veto window) and registration closed. Validator stake is
-        // decided when more validators come, so there is nothing to stake yet.
-        require(vm.envOr("GENESIS_BLS_BYPASS", false), "set GENESIS_BLS_BYPASS=true: BLS bypass is on at launch");
-        ValidatorRegistryFacet(address(diamond)).setBLSBypass(true, true);
-        console.log("BLS verification bypassed; validator registration stays closed");
+        _seatValidator(address(diamond), testChain);
+        _bondAttester(address(diamond), testChain, settleOracle);
 
         // ── Seed the genesis prefixes ─────────────────────────────────────────
         // Every genesis name is a PREFIX (LibIntentCatalog): a family that
@@ -266,10 +257,44 @@ contract DeployProd is Script {
         return address(diamond);
     }
 
-    /// Every launch value, from env. Defaults: beta 3's live values (Sepolia,
-    /// read 10 Dec 2026). A live chain must be given the job price, charge
-    /// limit and cap, and refund price: no silent default for them (audit A-06;
-    /// Monad needs a higher refund price). Charge limit and cap, block spacing,
+    /// Decision 2: no BLS bypass on a live chain. Our validator is seated by
+    /// name (approveValidatorSeat) while registration stays closed; its manager
+    /// then registers with the operator's BLS key (script/SeatValidator.s.sol).
+    /// The stake token is whatever VALIDATOR_STAKE_TOKEN names (undecided).
+    /// GENESIS_BLS_BYPASS=true stays for the test chains' local nodes.
+    function _seatValidator(address d, bool testChain) internal {
+        bool bypass = vm.envOr("GENESIS_BLS_BYPASS", false);
+        require(testChain || !bypass, "live chain: no BLS bypass (decision 2); seat the validator instead");
+        if (bypass) {
+            ValidatorRegistryFacet(d).setBLSBypass(true, true);
+            console.log("Test chain: BLS verification bypassed");
+        }
+        address stake = vm.envOr("VALIDATOR_STAKE_TOKEN", address(0));
+        address manager = vm.envOr("VALIDATOR_MANAGER", address(0));
+        require(testChain || (stake != address(0) && manager != address(0)), "live chain: set VALIDATOR_STAKE_TOKEN and VALIDATOR_MANAGER");
+        if (stake != address(0)) AdminFacet(d).setMachina(stake);
+        if (manager != address(0)) {
+            ValidatorRegistryFacet(d).approveValidatorSeat(manager, true);
+            console.log("Validator seat approved for manager:", manager);
+        }
+    }
+
+    /// Decisions 9 and 16: bonds from escrow need the co-signer; it is our
+    /// operator (the settlement key) unless BOND_ATTESTER names another.
+    function _bondAttester(address d, bool testChain, address settleOracle) internal {
+        address attester = vm.envOr("BOND_ATTESTER", testChain ? address(0) : settleOracle);
+        if (attester != address(0)) {
+            EscrowBondFacet(d).setBondAttester(attester);
+            console.log("Bond attester:", attester);
+        }
+    }
+
+    /// Every launch value, from env. Defaults: the Base launch values Ahmad
+    /// decided on 18 Dec 2026 (bonds 1 / 0.10 with no volume discount, adapter
+    /// 1, demand 1x, miner floor 0.001, 6 h spacing and 12 h veto window on a
+    /// live chain). A live chain must be given the job price, charge limit and
+    /// cap (decision 7, provisional), and refund price: no silent default for
+    /// them (audit A-06; Monad needs a higher refund price). Charge limit and cap, block spacing,
     /// veto window and refund price stay off on the test chains unless given.
     /// The diamond's bounds (LibBounds, LibParams) still apply.
     function _setValues(address d, bool testChain) internal {
@@ -287,14 +312,14 @@ contract DeployProd is Script {
                 LibMinerBond.Params({
                     baseUsd: uint64(_envUint("MINER_BOND_USDC", 1e6, 64)),
                     additionalUsd: uint64(_envUint("MINER_BOND_ADDITIONAL_USDC", 1e5, 64)),
-                    bulkUsd: uint64(_envUint("MINER_BOND_BULK_USDC", 7e4, 64)),
+                    bulkUsd: uint64(_envUint("MINER_BOND_BULK_USDC", 1e5, 64)), // no volume discount
                     fullPriceIntents: uint32(_envUint("MINER_BOND_FULL_PRICE_INTENTS", 9, 32)),
                     releaseDelay: uint32(_envUint("BOND_RELEASE_DELAY_SECONDS", 2 days, 32))
                 })
             );
         IntentRegistryFacet(d)
             .setEntityBonds(
-                uint64(_envUint("ADAPTER_BOND_USDC", 1e5, 64)), uint64(_envUint("CONTRIBUTOR_BOND_USDC", 1e6, 64))
+                uint64(_envUint("ADAPTER_BOND_USDC", 1e6, 64)), uint64(_envUint("CONTRIBUTOR_BOND_USDC", 1e6, 64))
             );
         IntentCatalogFacet(d)
             .setIntentProposalParams(
@@ -304,11 +329,11 @@ contract DeployProd is Script {
         IntentCatalogFacet(d).setRegisterIntentUsd(uint64(_envUint("INTENT_REGISTER_BOND_USDC", 1e6, 64)));
         console.log("Bonds set (MinerRegistryFacet.minerBondParams, IntentRegistryFacet.entityBonds)");
 
-        // Demand tiers (whitepaper 7.5): 1.5/2.5/5/10x at 1k/10k/100k/1M a day.
+        // Demand tiers (whitepaper 7.5, decision 12): the mechanism stays, every multiplier 1x at launch.
         PricingFacet(d)
             .setDemandTiers(
                 _tiers("DEMAND_TIER_THRESHOLDS", [uint256(1000), 10000, 100000, 1000000]),
-                _tiers("DEMAND_TIER_MULTIPLIERS_BPS", [uint256(15000), 25000, 50000, 100000])
+                _tiers("DEMAND_TIER_MULTIPLIERS_BPS", [uint256(10000), 10000, 10000, 10000])
             );
 
         // The most one root may charge an agent, and all agents together: a
@@ -324,7 +349,7 @@ contract DeployProd is Script {
         // veto window after it: at most 15 spacings (LibLedger.requireRingFits).
         uint256 spacing = _blockSpacing(testChain);
         if (spacing > 0) SettlementFacet(d).setMinBlockSpacing(spacing);
-        uint256 delay = _envUint("ENTITLEMENT_ACTIVATION_DELAY", testChain ? 0 : 6 hours, 64);
+        uint256 delay = _envUint("ENTITLEMENT_ACTIVATION_DELAY", testChain ? 0 : 12 hours, 64);
         if (delay > 0) EntitlementFacet(d).setEntitlementActivationDelay(uint64(delay));
         console.log("Block spacing and activation delay (s):", spacing, delay);
 
@@ -359,7 +384,7 @@ contract DeployProd is Script {
         p.jobCancelDelay = uint32(_envUint("JOB_CANCEL_DELAY_SECONDS", p.jobCancelDelay, 32));
         p.jobCallbackGas = uint32(_envUint("JOB_CALLBACK_GAS", 500_000, 32));
         p.unbondPeriod = uint32(_envUint("UNBOND_PERIOD_SECONDS", p.unbondPeriod, 32));
-        p.minerMinPriceUsdc = uint64(_envUint("MINER_MIN_PRICE_USDC", p.minerMinPriceUsdc, 64));
+        p.minerMinPriceUsdc = uint64(_envUint("MINER_MIN_PRICE_USDC", 1000, 64)); // 0.001 USDC (decision 4)
         p.validatorMinStakeUsd = uint64(_envUint("VALIDATOR_MIN_STAKE_USD", p.validatorMinStakeUsd, 64));
         p.validatorBps = uint16(_envUint("VALIDATOR_BPS", p.validatorBps, 16));
         p.evaluatorBps = uint16(_envUint("EVALUATOR_BPS", p.evaluatorBps, 16));
@@ -378,9 +403,9 @@ contract DeployProd is Script {
         require(v >> bits == 0, string.concat(name, " is too large"));
     }
 
-    /// Least time between blocks: 4h by default off the test chains, off on them.
+    /// Least time between blocks: 6 h by default off the test chains, off on them.
     function _blockSpacing(bool testChain) internal view returns (uint256) {
-        return vm.envOr("BLOCK_MIN_SPACING_SECONDS", testChain ? 0 : uint256(4 hours));
+        return vm.envOr("BLOCK_MIN_SPACING_SECONDS", testChain ? 0 : uint256(6 hours)); // half a 12 h epoch
     }
 
     /// A live chain needs the guardian, the only halt for a root whose leaf

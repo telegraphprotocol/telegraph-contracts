@@ -52,9 +52,6 @@ contract SettlementScenariosTest is AdvEconBase {
         uint256 last = _now();
         vm.warp(last + 4 hours - 1);
         _expectSend(epochN + 1, _now(), bytes("too soon after the last block"));
-        vm.prank(owner); // the owner's override is paced too
-        vm.expectRevert(bytes("too soon after the last block"));
-        SettlementFacet(diamond).submitEpoch(epochN + 1, bytes32(0), "", 0, 0, _header(_now()));
         vm.warp(last + 4 hours);
         _send(++epochN, _now());
         assertEq(SettlementFacet(diamond).stateSequence(), s1 + 1);
@@ -105,7 +102,7 @@ contract SettlementScenariosTest is AdvEconBase {
         _expectSend(epochN + 1, built, bytes("paused"));
         vm.warp(built + 3 days);
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         _expectSend(epochN + 1, built, bytes("ledger: root too stale"));
         _send(++epochN, _now() - 1 hours);
         assertEq(SettlementFacet(diamond).stateSequence(), s1 + 1);
@@ -200,7 +197,7 @@ contract SettlementScenariosTest is AdvEconBase {
         assertFalse(_vetoed(s1));
         assertEq(LedgerFacet(diamond).activeLedgerRoot().seq, s1);
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         (uint64 s2,) = _submit(new LedgerTree.Leaf[](0));
         assertFalse(_vetoed(s2));
         _activateAt(s2);
@@ -220,7 +217,7 @@ contract SettlementScenariosTest is AdvEconBase {
         vm.prank(guardian);
         LedgerFacet(diamond).guardianHalt();
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         vm.warp(_now() + 6 hours);
         vm.expectRevert(bytes("epoch roots vetoed"));
         EntitlementFacet(diamond).activateEntitlementRoots(e3, r);
@@ -251,7 +248,7 @@ contract SettlementScenariosTest is AdvEconBase {
         uint256 job = JobFacet(diamond).createJob(fxId, _noData(), address(0));
 
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         assertEq(EntitlementFacet(diamond).claimEvaluatorEntitlement(evaluator, 40 * USDC, new bytes32[](0)), 40 * USDC);
         vm.prank(node);
         vm.expectRevert(bytes("paused"));
@@ -278,7 +275,7 @@ contract SettlementScenariosTest is AdvEconBase {
         LedgerFacet(diamond).guardianHalt();
         assertTrue(_vetoed(s1));
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         (uint64 s2,) = _submit(new LedgerTree.Leaf[](0));
         vm.prank(guardian);
         LedgerFacet(diamond).guardianHalt();
@@ -287,7 +284,7 @@ contract SettlementScenariosTest is AdvEconBase {
         address g2 = address(0x6A2E);
         vm.startPrank(owner);
         LedgerFacet(diamond).setLedgerGuardian(g2);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         vm.stopPrank();
         (uint64 s3,) = _submit(new LedgerTree.Leaf[](0));
         vm.prank(guardian);

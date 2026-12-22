@@ -384,7 +384,8 @@
  ],
  "struct LibMinerIndex.Layout": [
   "byIntentId 0.0 mapping(bytes32 => uint256)",
-  "offer 1.0 mapping(uint256 => address)"
+  "offer 1.0 mapping(uint256 => address)",
+  "priceByAddress 2.0 mapping(address => uint96)"
  ],
  "struct LibParams.Layout": [
   "set 0.0 bool",
@@ -448,6 +449,9 @@
  "struct LibRevenue.QueuedJob[]": [
   "element 32 bytes"
  ],
+ "struct LibRootAttest.Layout": [
+  "verifiedThrough 0.0 uint64"
+ ],
  "struct LibSettlementPace.Layout": [
   "minSpacing 0.0 uint64",
   "lastAcceptedAt 0.8 uint64"
@@ -465,6 +469,9 @@
  ],
  "struct LibValidatorHandoffOps.Handoff": [
   "proposed 0.0 mapping(address => address)"
+ ],
+ "struct LibValidatorSeat.Layout": [
+  "approved 0.0 mapping(address => bool)"
  ],
  "struct LibWasmIndex.Layout": [
   "intentToWasms 0.0 mapping(bytes32 => uint256[])"

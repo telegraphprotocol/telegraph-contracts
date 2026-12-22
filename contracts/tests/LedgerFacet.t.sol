@@ -499,7 +499,7 @@ contract LedgerFacetTest is FlywheelFixture {
 
     /// Users keep their money while the diamond is paused.
     function test_usersAreNotPaused() public {
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         _fund(alice, 10 * USDC);
         _request(alice, 4 * USDC);
         vm.prank(alice);
@@ -525,7 +525,7 @@ contract LedgerFacetTest is FlywheelFixture {
         LibLedger.LeafProof[] memory inActive = _proof(alice);
         uint64 s2 = _submit(_h(_leaf(alice, 60 * USDC, 0), 0));
         LibLedger.LeafProof[] memory inPending = _proof(alice);
-        SettlementFacet(diamond).setPaused(true); // s2 cannot activate
+        SettlementFacet(diamond).pause(); // s2 cannot activate
         _request(alice, 100 * USDC);
         uint256 t = _now();
         vm.warp(t + 7 days);
@@ -546,7 +546,7 @@ contract LedgerFacetTest is FlywheelFixture {
         assertEq(L.executeWithdrawFallback(s1, ps), 40 * USDC);
         vm.stopPrank();
 
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         L.activateLedger(s2);
         assertEq(_liability(), 0, "the late charge lands on what the payout left");
     }
@@ -781,8 +781,10 @@ contract LedgerFacetTest is FlywheelFixture {
             vm.warp(_now() + 1);
             _submit(_h(_leaf(alice, 1, 0), 0));
         }
+        L.setLedgerGuardian(address(0x6A2D));
+        vm.prank(address(0x6A2D));
         L.guardianHalt(); // vetoes seqs 2..16
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         vm.warp(_now() + 10);
         uint64 s = _submit(_h(_leaf(alice, 2, 0), 0));
         assertEq(s, 17);
@@ -938,7 +940,7 @@ contract LedgerFacetTest is FlywheelFixture {
         _setDelay(1 hours);
         uint64 s = _submit(_h(_none(), 0));
         vm.warp(_now() + 1 hours);
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         (,,, bool activatable,) = L.ledgerRootState(s);
         assertFalse(activatable);
         vm.expectRevert("paused");
@@ -1149,9 +1151,9 @@ contract LedgerFacetTest is FlywheelFixture {
         assertTrue(vetoed);
         vm.prank(g);
         vm.expectRevert("not the owner");
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
 
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         uint64 s4 = _submit(_h(_none(), 0));
         vm.warp(_now() + 1 hours);
         L.activateLedger(s4);
@@ -1159,8 +1161,9 @@ contract LedgerFacetTest is FlywheelFixture {
         vm.prank(g);
         vm.expectRevert("ledger: not the guardian");
         L.guardianHalt();
-        L.guardianHalt(); // the owner
-        assertTrue(SettlementFacet(diamond).paused());
+        vm.expectRevert("ledger: not the guardian");
+        L.guardianHalt(); // nor the owner
+        assertFalse(SettlementFacet(diamond).paused());
     }
 
     // ── Limits ───────────────────────────────────────────────────────────────

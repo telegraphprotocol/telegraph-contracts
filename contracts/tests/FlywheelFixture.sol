@@ -80,6 +80,8 @@ abstract contract FlywheelFixture is Test {
         // The intents these suites' jobs ask for.
         MinerSeedFacet(diamond).seedIntent("WEATHER_CHECK");
         MinerSeedFacet(diamond).seedIntent("WEATHER_FORECAST");
+        // Ledger mechanics suites run with every root attested; RootAttest.t.sol tests the attestation rule.
+        vm.store(diamond, LibRootAttest.POSITION, bytes32(uint256(type(uint64).max)));
     }
 
     // ── Setup helpers ────────────────────────────────────────────────────────

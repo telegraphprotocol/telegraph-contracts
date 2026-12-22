@@ -219,7 +219,7 @@ contract LedgerChallengeTest is LedgerChallengeBase {
         _activate(a);
         T memory bad = _root(_ls(_l(alice, 20 * USDC, 0)));
         T memory later = _root(_ls(_l(alice, 6 * USDC, 0)));
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         _expectHalt(bad.seq, LibLedger.KIND_OVERDRAWN, alice);
         C.challengeOverdrawn(bad.seq, _p(bad, 0));
         assertTrue(_paused());
@@ -231,7 +231,7 @@ contract LedgerChallengeTest is LedgerChallengeBase {
         C.challengeOverdrawn(later.seq, _p(later, 0));
 
         // The owner unpauses; the next honest root supersedes everything vetoed.
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         T memory next = _root(_ls(_l(alice, 6 * USDC, 0)));
         _activate(next);
         assertEq(L.activeLedgerRoot().seq, next.seq);
@@ -393,8 +393,10 @@ contract LedgerChallengeTest is LedgerChallengeBase {
         for (uint256 i = 0; i < 15; i++) {
             _root(_ls(_l(alice, 50 * USDC, 0)));
         }
+        L.setLedgerGuardian(address(0x6A2D));
+        vm.prank(address(0x6A2D));
         L.guardianHalt(); // every root between is vetoed
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         T memory r = _root(_ls(_l(alice, 40 * USDC, 0), _l(bob, 200 * USDC, 0)));
         assertEq(r.seq, a.seq + 16, "takes the active root's slot");
         uint256 snap = vm.snapshotState();
@@ -536,7 +538,7 @@ contract LedgerChallengeTest is LedgerChallengeBase {
         _expectHalt(lessCredited.seq, LibLedger.KIND_DECREASE, alice);
         C.challengeDecrease(lessCredited.seq, _of(lessCredited, alice), a.seq, _p(a, 0));
 
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         T memory dropped = _root(_ls(_l(alice, 30 * USDC + 1, 5 * USDC))); // bob's 1 moved to alice
         _expectHalt(dropped.seq, LibLedger.KIND_DECREASE, bob);
         C.challengeDecrease(dropped.seq, _of(dropped, bob), a.seq, _p(a, 1));
@@ -638,7 +640,7 @@ contract LedgerChallengeTest is LedgerChallengeBase {
         _expectHalt(r.seq, LibLedger.KIND_SHAPE, address(0));
         C.challengeShape(r.seq, 3, lv[3].h, 0, 0, LedgerTree.path(r.L, 0, 3));
 
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         lv[3] = LedgerTree.Node(0, 0, 3); // sums in the padding
         T memory s = _rootOf(lv, 3);
         _expectHalt(s.seq, LibLedger.KIND_SHAPE, address(0));

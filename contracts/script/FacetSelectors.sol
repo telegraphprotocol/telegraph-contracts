@@ -136,11 +136,12 @@ library FacetSelectors {
         return s;
     }
 
-    /// The owner's emergency stop (LibPause, audit F-03).
+    /// The owner's emergency stop (LibPause, audit F-03); pause and unpause apart for the tiers.
     function getPauseSelectors() internal pure returns (bytes4[] memory) {
-        bytes4[] memory s = new bytes4[](2);
-        s[0] = SettlementFacet.setPaused.selector;
+        bytes4[] memory s = new bytes4[](3);
+        s[0] = SettlementFacet.pause.selector;
         s[1] = SettlementFacet.paused.selector;
+        s[2] = SettlementFacet.unpause.selector;
         return s;
     }
 
@@ -179,7 +180,10 @@ library FacetSelectors {
     }
 
     function getJobSelectors() internal pure returns (bytes4[] memory) {
-        bytes4[] memory s = new bytes4[](20);
+        bytes4[] memory s = new bytes4[](23);
+        s[22] = JobFacet.callbackFeeOf.selector;
+        s[21] = JobFacet.callbackFee.selector;
+        s[20] = JobFacet.setCallbackFee.selector;
         s[19] = JobFacet.jobFailFee.selector; // what failJob keeps, for the node's log
         s[18] = JobFacet.resolveJobMessage.selector; // what the quorum signs for resolveJob
         s[17] = JobFacet.resolveJob.selector; // a job paying every miner its answer uses
@@ -257,7 +261,7 @@ library FacetSelectors {
         bytes4[] memory core = getValidatorRegistryCoreSelectors();
         bytes4[] memory unbonding = getValidatorUnbondingSelectors();
         bytes4[] memory handoff = getValidatorHandoffSelectors();
-        bytes4[] memory s = new bytes4[](core.length + unbonding.length + handoff.length + 1);
+        bytes4[] memory s = new bytes4[](core.length + unbonding.length + handoff.length + 3);
         for (uint256 i = 0; i < core.length; i++) {
             s[i] = core[i];
         }
@@ -267,7 +271,9 @@ library FacetSelectors {
         for (uint256 i = 0; i < handoff.length; i++) {
             s[core.length + unbonding.length + i] = handoff[i];
         }
-        s[s.length - 1] = ValidatorRegistryFacet.validatorMinStake.selector;
+        s[s.length - 3] = ValidatorRegistryFacet.validatorMinStake.selector;
+        s[s.length - 2] = ValidatorRegistryFacet.approveValidatorSeat.selector;
+        s[s.length - 1] = ValidatorRegistryFacet.validatorSeatApproved.selector;
         return s;
     }
 
@@ -286,7 +292,10 @@ library FacetSelectors {
     /// EntitlementFacet: the Protocol_State_Root-bound entitlement roots and the
     /// USDC claims.
     function getEntitlementSelectors() internal pure returns (bytes4[] memory) {
-        bytes4[] memory s = new bytes4[](12);
+        bytes4[] memory s = new bytes4[](15);
+        s[12] = EntitlementFacet.attestRootsThrough.selector;
+        s[13] = EntitlementFacet.approveRootsThrough.selector;
+        s[14] = EntitlementFacet.rootsVerifiedThrough.selector;
         s[0] = EntitlementFacet.publishEntitlementRoots.selector;
         s[1] = EntitlementFacet.claimMinerEntitlement.selector;
         s[2] = EntitlementFacet.claimEvaluatorEntitlement.selector;

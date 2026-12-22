@@ -318,6 +318,16 @@ contract AdvClaimsTest is AdvEconBase {
 
     // ── Jobs ────────────────────────────────────────────────────────────────
 
+    function _regMiner(address who, string memory tag) internal returns (uint256 id) {
+        string[] memory intents = new string[](1);
+        intents[0] = FX;
+        evil.mint(who, 2 * USDC);
+        vm.startPrank(who);
+        evil.approve(diamond, type(uint256).max);
+        id = MinerRegistryFacet(diamond).registerMiner(tag, keccak256(bytes(tag)), who, 1 * USDC, intents);
+        vm.stopPrank();
+    }
+
     /// The agent's callback re-enters: resolving its other job is refused,
     /// cancelling it inside the lock is refused, after the lock it is its own
     /// cancel. Every case leaves the books whole.
@@ -329,8 +339,8 @@ contract AdvClaimsTest is AdvEconBase {
         uint256 a = abi.decode(r.exec(diamond, create), (uint256));
         uint256 b = abi.decode(r.exec(diamond, create), (uint256));
         uint256 c = abi.decode(r.exec(diamond, create), (uint256));
-        address[] memory m = new address[](1);
-        m[0] = address(0x3141);
+        uint256[] memory m = new uint256[](1);
+        m[0] = _regMiner(address(0x3141), "ipfs://3141");
 
         r.arm(abi.encodeCall(JobFacet.resolveJob, (b, bytes32("x"), m, "", 0, _noData())));
         vm.prank(node);
@@ -357,22 +367,25 @@ contract AdvClaimsTest is AdvEconBase {
 
     /// The node key pays at most the agent's reserve, one call per distinct miner.
     function test_jobResolveIsBoundedByTheReserve() public {
+        uint256 m1 = _regMiner(address(0x31), "ipfs://31");
+        uint256 m2 = _regMiner(address(0x32), "ipfs://32");
+        uint256 m3 = _regMiner(address(0x33), "ipfs://33");
         evil.mint(victim, 10 * USDC);
         vm.prank(victim);
         evil.approve(diamond, type(uint256).max);
         vm.prank(victim);
         uint256 j = JobFacet(diamond).createJobCapped(fxId, _noData(), address(0), 2_500_000);
-        address[] memory three = new address[](3);
-        (three[0], three[1], three[2]) = (address(0x31), address(0x32), address(0x33));
+        uint256[] memory three = new uint256[](3);
+        (three[0], three[1], three[2]) = (m1, m2, m3);
         vm.startPrank(node);
         vm.expectRevert(bytes("over the job's budget"));
         JobFacet(diamond).resolveJob(j, bytes32("o"), three, "", 0, _noData());
-        address[] memory dup = new address[](2);
-        (dup[0], dup[1]) = (address(0x31), address(0x31));
+        uint256[] memory dup = new uint256[](2);
+        (dup[0], dup[1]) = (m1, m1);
         vm.expectRevert(bytes("duplicate miner"));
         JobFacet(diamond).resolveJob(j, bytes32("o"), dup, "", 0, _noData());
-        address[] memory two = new address[](2);
-        (two[0], two[1]) = (address(0x31), address(0x32));
+        uint256[] memory two = new uint256[](2);
+        (two[0], two[1]) = (m1, m2);
         JobFacet(diamond).resolveJob(j, bytes32("o"), two, "", 0, _noData());
         vm.expectRevert(bytes("job not fundable"));
         JobFacet(diamond).failJob(j, 1, "", 0);

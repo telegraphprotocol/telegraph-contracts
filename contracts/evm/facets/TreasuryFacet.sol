@@ -190,9 +190,9 @@ contract TreasuryFacet {
     /// USDC: escrow under the active ledger root, job budgets and queued
     /// settlement USDC. MACHINA: unpaid
     /// rewards, validator stake (staked or unbonding) and bonds (LibObligations).
-    function _obligations(DiamondStorage.AppStorage storage ds, address token) private view returns (uint256) {
-        if (token == ds.usdcToken) return ds.usdcObligations();
-        if (token != ds.machinaToken) return 0;
-        return LibObligations.machina(ds);
+    /// Both when the stake token is USDC.
+    function _obligations(DiamondStorage.AppStorage storage ds, address token) private view returns (uint256 o) {
+        if (token == ds.usdcToken) o = ds.usdcObligations();
+        if (token == ds.machinaToken) o += LibObligations.machina(ds);
     }
 }

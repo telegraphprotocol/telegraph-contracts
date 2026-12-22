@@ -175,7 +175,7 @@ contract DeployLocal is Script {
         }
 
         // ── Settlement submitter (audit 2026-07-30, C-01) ─────────────────────
-        // Without this, submitEpoch falls back to volumeOracle-or-owner. Setting
+        // Without this, submitEpoch falls back to volumeOracle. Setting
         // it explicitly means only the node key can settle epochs on a fresh
         // local chain. SETTLEMENT_ORACLE defaults to the deployer, which is also
         // the node's VALIDATOR_KEY address in the local setup.

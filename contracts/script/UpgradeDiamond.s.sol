@@ -83,11 +83,14 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
         }
         // As in the Safe files: paused while old and new facets run side by side.
         bool pause = cuts.length > 1 && !SettlementFacet(diamond).paused();
-        if (pause) SettlementFacet(diamond).setPaused(true);
+        if (pause) {
+            (bool ok,) = diamond.call(_pauseCall(diamond));
+            require(ok, "UpgradeDiamond: pause failed");
+        }
         for (uint256 g = 0; g < cuts.length; g++) {
             IDiamondCut(diamond).diamondCut(cuts[g], address(0), "");
         }
-        if (pause) SettlementFacet(diamond).setPaused(false);
+        if (pause) SettlementFacet(diamond).unpause();
         vm.stopBroadcast();
         require(vm.load(diamond, EIP1967_IMPLEMENTATION_SLOT) == stub, "UpgradeDiamond: the ERC-1967 slot changed");
         console.log("upgrade complete");
@@ -114,6 +117,13 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
         }
     }
 
+    /// A diamond from before the pause split routes setPaused(bool), not pause().
+    function _pauseCall(address diamond) internal view returns (bytes memory) {
+        return IDiamondLoupe(diamond).facetAddress(SettlementFacet.pause.selector) != address(0)
+            ? abi.encodeCall(SettlementFacet.pause, ())
+            : abi.encodeWithSignature("setPaused(bool)", true);
+    }
+
     /// One Safe transaction per cut; the first pauses, the last unpauses.
     function _writeSafeCuts(address diamond, address safe, IDiamondCut.FacetCut[][] memory cuts) internal {
         bool pause = cuts.length > 1 && !SettlementFacet(diamond).paused();
@@ -124,9 +134,9 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
             bool last = pause && g == cuts.length - 1;
             bytes[] memory calls = new bytes[](1 + (first ? 1 : 0) + (last ? 1 : 0));
             uint256 k;
-            if (first) calls[k++] = abi.encodeCall(SettlementFacet.setPaused, (true));
+            if (first) calls[k++] = _pauseCall(diamond);
             calls[k++] = abi.encodeCall(IDiamondCut.diamondCut, (cuts[g], address(0), ""));
-            if (last) calls[k] = abi.encodeCall(SettlementFacet.setPaused, (false));
+            if (last) calls[k] = abi.encodeCall(SettlementFacet.unpause, ());
             _safeFile(
                 string.concat(dir, "/", vm.toString(g + 1), "-of-", vm.toString(cuts.length), ".json"),
                 safe,
@@ -204,12 +214,15 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
 
     /// Selectors the code dropped on purpose; Removed when routed.
     function removed() public pure returns (bytes4[] memory s) {
-        s = new bytes4[](5);
+        s = new bytes4[](8);
         s[0] = 0x4f9d719e; // testEvent() (#269)
         s[1] = 0xef0e2ff4; // setChainId(uint256) (#278)
         s[2] = 0xb12c8e1e; // registerMinerFor, pre-maxBond (#278)
         s[3] = 0x94f040c4; // updateMinerFor, pre-maxBond (#278)
         s[4] = 0x28c0a027; // registerWasmFor, pre-maxBond (#278)
+        s[5] = 0x16c38b3c; // setPaused(bool), split into pause()/unpause()
+        s[6] = 0xf7ae92b7; // resolveJob(address[]), replaced by uint256[] minerIds (V3)
+        s[7] = 0x85da717b; // resolveJobMessage(address[]), replaced by uint256[] minerIds (V3)
     }
 
     /// One cut for the facets in `group`; `withRemove` also Removes the dropped selectors.

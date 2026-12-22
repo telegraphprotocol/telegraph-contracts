@@ -409,7 +409,7 @@ contract EscrowBondTest is FlywheelFixture {
 
     function test_revert_paused() public {
         _standard();
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         (, bool on) = B.bondFromEscrowConfig();
         assertFalse(on);
         _expectPayRevert(1e6, _registerCall(), "paused");

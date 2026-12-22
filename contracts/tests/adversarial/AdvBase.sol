@@ -69,6 +69,8 @@ abstract contract AdvBase is Test {
         _seedPrefixes();
         MinerRegistryFacet(diamond).closeMigration();
         vm.stopPrank();
+        // Every root attested here; RootAttest.t.sol tests the attestation rule.
+        vm.store(diamond, LibRootAttest.POSITION, bytes32(uint256(type(uint64).max)));
     }
 
     function _seedPrefixes() internal {

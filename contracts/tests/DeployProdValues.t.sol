@@ -14,6 +14,11 @@ contract DeployValuesHarness is ProdDiamondBuilder {
         IDiamondCut(d).diamondCut(this.pricingCut(), address(0), "");
         _setValues(d, testChain);
     }
+
+    function seatAndAttester(address d, bool testChain, address oracle) external {
+        _seatValidator(d, testChain);
+        _bondAttester(d, testChain, oracle);
+    }
 }
 
 /// The launch values DeployProd sets, from env with defaults. Every env
@@ -43,7 +48,7 @@ contract DeployProdValuesTest is Test {
         h.deployWithValues(false);
         vm.setEnv("GAS_REFUND_MAX_PRICE_WEI", "50000000000");
 
-        // A live chain given beta 3's money values; the rest default: 500k callback gas, 4 h spacing, 6 h veto window.
+        // A live chain given the money values (decision 7, provisional); the rest default to Ahmad's 18 Dec values.
         d = h.deployWithValues(false);
         assertEq(JobFacet(d).getJobBasePrice(), 1e6, "job price");
         LibParams.Params memory p = AdminFacet(d).protocolParams();
@@ -51,14 +56,19 @@ contract DeployProdValuesTest is Test {
         assertEq(p.withdrawBlocks, 2);
         assertEq(p.unbondPeriod, 21 days);
         assertEq(p.validatorBps, 2000);
+        assertEq(p.evaluatorBps, 4000);
+        assertEq(p.adapterBps, 3750);
+        assertEq(p.withdrawFallback, 7 days);
+        assertEq(p.jobCancelDelay, 1 hours);
+        assertEq(p.minerMinPriceUsdc, 1000, "miner floor 0.001");
         LibMinerBond.Params memory b = MinerRegistryFacet(d).minerBondParams();
         assertEq(b.baseUsd, 1e6);
         assertEq(b.additionalUsd, 1e5);
-        assertEq(b.bulkUsd, 7e4);
+        assertEq(b.bulkUsd, 1e5, "no volume discount");
         assertEq(b.fullPriceIntents, 9);
         assertEq(b.releaseDelay, 2 days);
         (uint64 adapterUsd, uint64 contributorUsd,,) = IntentRegistryFacet(d).entityBonds();
-        assertEq(adapterUsd, 1e5);
+        assertEq(adapterUsd, 1e6);
         assertEq(contributorUsd, 1e6);
         (uint64 proposalUsd, bool keep) = IntentCatalogFacet(d).intentProposalParams();
         assertEq(proposalUsd, 1e6);
@@ -66,14 +76,14 @@ contract DeployProdValuesTest is Test {
         assertEq(IntentCatalogFacet(d).registerIntentUsd(), 1e6);
         (uint256[4] memory th, uint256[4] memory mul) = PricingFacet(d).getDemandTiers();
         assertEq(th[3], 1_000_000);
-        assertEq(mul[0], 15_000);
-        assertEq(mul[3], 100_000);
+        assertEq(mul[0], 10_000);
+        assertEq(mul[3], 10_000);
         assertEq(LedgerFacet(d).chargeLimitOf(address(1)), 1_000e6, "charge limit");
         (,,,, cap) = LedgerFacet(d).ledgerTotals();
         assertEq(cap, 5_000e6, "charge cap");
-        assertEq(SettlementFacet(d).minBlockSpacing(), 4 hours);
+        assertEq(SettlementFacet(d).minBlockSpacing(), 6 hours);
         (,,, uint64 delay) = EntitlementFacet(d).entitlementProposal(0);
-        assertEq(delay, 6 hours);
+        assertEq(delay, 12 hours);
         assertEq(WalletFacet(payable(d)).gasRefundMaxPrice(), 50 gwei, "refund price");
         assertEq(WalletFacet(payable(d)).gasRefundOverhead(), 36_000);
 
@@ -108,5 +118,26 @@ contract DeployProdValuesTest is Test {
         h.deployWithValues(false);
         vm.setEnv("LEDGER_CHARGE_CAP_USDC", "5000000000");
         vm.setEnv("EVALUATOR_BPS", "4000");
+
+        // Decision 2: no bypass on a live chain; the stake token and our validator's seat are required.
+        address oracle = address(0x0AC1E);
+        vm.setEnv("GENESIS_BLS_BYPASS", "true");
+        vm.expectRevert(bytes("live chain: no BLS bypass (decision 2); seat the validator instead"));
+        h.seatAndAttester(d, false, oracle);
+        vm.setEnv("GENESIS_BLS_BYPASS", "false");
+        vm.expectRevert(bytes("live chain: set VALIDATOR_STAKE_TOKEN and VALIDATOR_MANAGER"));
+        h.seatAndAttester(d, false, oracle);
+        address stake = address(new SimpleERC20("Stake", "STK", 6));
+        vm.setEnv("VALIDATOR_STAKE_TOKEN", vm.toString(stake));
+        vm.setEnv("VALIDATOR_MANAGER", vm.toString(address(0xAAA1)));
+        h.seatAndAttester(d, false, oracle);
+        assertTrue(ValidatorRegistryFacet(d).validatorSeatApproved(address(0xAAA1)), "seat approved");
+        assertEq(ViewFacet(d).machinaToken(), stake, "stake token");
+        (bool epochBypass, bool jobBypass) = ValidatorRegistryFacet(d).blsBypass();
+        assertFalse(epochBypass || jobBypass, "BLS on");
+        // Decisions 9/16: the bond attester defaults to the settlement key live.
+        assertEq(address(uint160(uint256(vm.load(d, keccak256("telegraph.escrowbond.v1"))))), oracle, "bond attester");
+        vm.setEnv("VALIDATOR_STAKE_TOKEN", vm.toString(address(0)));
+        vm.setEnv("VALIDATOR_MANAGER", vm.toString(address(0)));
     }
 }

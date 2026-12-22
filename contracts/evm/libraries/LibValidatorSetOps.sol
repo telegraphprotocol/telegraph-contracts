@@ -4,8 +4,9 @@ pragma solidity ^0.8.4;
 import "./LibParams.sol";
 import "./DiamondStorage.sol";
 import "./LibBLSOps.sol";
-import "./LibDiamond.sol";
+import "./LibValidatorSeat.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 
 /// @title LibValidatorSetOps
 /// @notice The bodies of ValidatorRegistryFacet's validator registration
@@ -28,10 +29,16 @@ library LibValidatorSetOps {
     event ValidatorRegistered(address indexed managerKey, address indexed operatorKey, uint256 stakedMachina);
     event ValidatorEvicted(address indexed managerKey, uint256 refundedStake);
 
-    /// @notice The stake a new validator must post. Registration is closed at
-    /// launch; the stake token is decided when more validators come.
-    function minStake() public pure returns (uint256) {
-        return MIN_STAKE_MACHINA;
+    /// @notice The stake a new validator must post: one whole unit of the stake
+    /// token (setMachina), whatever its decimals; 1e18 when it has none set.
+    function minStake() public view returns (uint256) {
+        address t = DiamondStorage.getStorage().machinaToken;
+        if (t.code.length == 0) return MIN_STAKE_MACHINA;
+        try IERC20Metadata(t).decimals() returns (uint8 d) {
+            return 10 ** uint256(d);
+        } catch {
+            return MIN_STAKE_MACHINA;
+        }
     }
 
     /// @notice registerValidatorProfile for msg.sender (the manager key).
@@ -39,9 +46,10 @@ library LibValidatorSetOps {
         external
     {
         DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
-        require(
-            ds.validatorRegistrationOpen || msg.sender == LibDiamond.contractOwner(), "validator registration is closed"
-        );
+        // Closed: only a manager the owner approved by name (approveValidatorSeat), once.
+        LibValidatorSeat.Layout storage seat = LibValidatorSeat.layout();
+        require(ds.validatorRegistrationOpen || seat.approved[msg.sender], "validator registration is closed");
+        delete seat.approved[msg.sender];
         require(stakeAmount >= minStake(), "stake below minimum");
         require(ds.validatorsByManager[msg.sender].managerKey == address(0), "already registered");
         // Blocks re-registration while an old unbond claim (e.g. from an
@@ -70,7 +78,7 @@ library LibValidatorSetOps {
 
         // Proof of possession: msg.sender (the manager key) must actually
         // hold the private key matching blsPubkey, proven by signing their
-        // own address. Registration is owner-only by default, but the owner
+        // own address. Registration is closed by default, but the owner
         // can open it to anyone (validatorRegistrationOpen), and then any
         // caller can attempt it, not just a trusted admin.
         //

@@ -11,7 +11,7 @@ contract AuditPoC is AdvBase {
     function test_outsiderCannotPause() public {
         vm.prank(attacker);
         vm.expectRevert("not the owner");
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         assertFalse(SettlementFacet(diamond).paused());
     }
 

@@ -133,6 +133,7 @@ contract AgenticCommerceTest is Test {
         port.__setTreasury(payable(owner));
 
         port.__setOwner(owner);
+        port.setSettlementOracle(owner); // the owner no longer submits as itself
 
         port.__setJobBasePrice(1_000_000);
 

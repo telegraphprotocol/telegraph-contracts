@@ -14,6 +14,11 @@ library LibMinerIndex {
         mapping(bytes32 => uint256) byIntentId;
         /// A registration's pending transfer (offerMiner), 0 for none.
         mapping(uint256 => address) offer;
+        /// A miner address's authorised endpoint price (μUSDC, its latest
+        /// registration's minPriceUsdc): job settlement charges each payable
+        /// call at it (Ahmad, 18 Dec #13). 0 for an address priced before this
+        /// change, which settles at the job's quote. LibMinerRegistryOps writes.
+        mapping(address => uint96) priceByAddress;
     }
 
     function layout() internal pure returns (Layout storage l) {

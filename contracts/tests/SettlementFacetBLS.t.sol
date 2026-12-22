@@ -108,6 +108,7 @@ contract SettlementFacetBLSTest is Test {
         harness.__setMachinaToken(address(machina));
 
         harness.__setOwner(address(this));
+        harness.setSettlementOracle(address(this)); // the owner no longer submits as itself
         harness.setValidatorRegistrationOpen(true);
 
         _registerValidator(MANAGER_0, OPERATOR_0, 0);

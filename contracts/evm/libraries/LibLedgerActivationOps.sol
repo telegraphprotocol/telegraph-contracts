@@ -7,6 +7,7 @@ import "./LibEscrow.sol";
 import "./LibEpochMeta.sol";
 import "./LibRevenue.sol";
 import "./LibPause.sol";
+import "./LibRootAttest.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 /// @title LibLedgerActivationOps
@@ -47,6 +48,7 @@ library LibLedgerActivationOps {
         if (
             seq == 0 || r.seq != seq || seq <= LibLedger.layout().activeSeq
                 || block.timestamp < uint256(r.acceptedAt) + LibLedger.delay() || LibLedger.isVetoed(r)
+                || !LibRootAttest.verified(seq)
         ) return;
         _activate(uint64(seq), false);
     }
@@ -58,6 +60,7 @@ library LibLedgerActivationOps {
         require(seq != 0 && r.seq == seq, "ledger: no such root");
         require(seq > l.activeSeq, "ledger: root not newer than the active one");
         require(block.timestamp >= uint256(r.acceptedAt) + LibLedger.delay(), "ledger: activation delay not over");
+        require(LibRootAttest.verified(seq), "ledger: root not verified");
         // Soft too: at delay 0 an epoch vetoed before it settled must still be submittable.
         if (LibLedger.isVetoed(r)) {
             _fail(strict, r, FAIL_VETOED, "ledger: root vetoed");

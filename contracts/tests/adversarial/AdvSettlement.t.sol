@@ -80,7 +80,7 @@ contract AdvSettlementTest is AdvEconBase {
         vm.prank(guardian);
         LedgerFacet(diamond).guardianHalt();
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
 
         (uint64 s4, LedgerTree.Node[][] memory T4) = _submit(_charged(5, 3 * LIMIT)); // 15,000 = 3 x cap
         LedgerTree.Leaf[] memory l4 = _charged(5, 3 * LIMIT);
@@ -166,7 +166,7 @@ contract AdvSettlementTest is AdvEconBase {
         vm.expectRevert(bytes("paused"));
         LedgerFacet(diamond).activateLedger(s2);
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         vm.expectRevert(bytes("ledger: root vetoed"));
         LedgerFacet(diamond).activateLedger(s2);
 
@@ -194,7 +194,7 @@ contract AdvSettlementTest is AdvEconBase {
         vm.expectRevert(bytes("ledger: not the guardian"));
         LedgerFacet(diamond).guardianHalt();
         vm.expectRevert();
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         vm.expectRevert(bytes("ledger: activation delay not over"));
         LedgerFacet(diamond).activateLedger(s2);
         vm.expectRevert(bytes("roots do not match the settled Protocol_State_Root"));
@@ -220,7 +220,7 @@ contract AdvSettlementTest is AdvEconBase {
         T = T2;
 
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         vm.prank(victim);
         assertEq(LedgerFacet(diamond).executeWithdraw(s2, LedgerTree.proofOf(T, ls, victim)), 40 * USDC);
         _deposit(victim, 1 * USDC);
@@ -250,7 +250,7 @@ contract AdvSettlementTest is AdvEconBase {
         vm.prank(guardian);
         LedgerFacet(diamond).guardianHalt();
         vm.prank(owner);
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         vm.warp(end);
         vm.expectRevert(bytes("ledger: root vetoed"));
         LedgerFacet(diamond).activateLedger(s2);

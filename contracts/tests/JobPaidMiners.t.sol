@@ -3,6 +3,8 @@ pragma solidity ^0.8.4;
 
 import "./FlywheelFixture.sol";
 import "../evm/test/JobConsumers.sol";
+import "../evm/facets/MinerRegistryFacet.sol";
+import "../evm/facets/PricingFacet.sol";
 
 /// A job pays every miner whose answer the delivered one uses (Ahmed,
 /// 2026-11-13): one call at the job's price each, from what the agent reserved
@@ -16,11 +18,13 @@ contract JobPaidMinersTest is FlywheelFixture {
     uint256 internal constant PRICE = 1 * USDC;
     uint256 internal constant JOB_FEE = PRICE * 200 / 10_000;
     address internal minerC = address(0xC0C);
+    uint256 internal constant REG_C = 13;
 
     WeatherReceiver internal callback;
 
     function setUp() public override {
         super.setUp();
+        MinerSeedFacet(diamond).seedMiner(REG_C, minerC, minerC);
         JobFacet(diamond).setJobBasePrice(PRICE);
         callback = new WeatherReceiver(diamond);
         _fundWallet(10 * USDC);
@@ -38,9 +42,9 @@ contract JobPaidMinersTest is FlywheelFixture {
         a.integers[0] = 12;
     }
 
-    function _miners(uint256 n) internal view returns (address[] memory m) {
-        address[3] memory all = [payoutA, payoutB, minerC];
-        m = new address[](n);
+    function _miners(uint256 n) internal pure returns (uint256[] memory m) {
+        uint256[3] memory all = [REG_A, REG_B, REG_C];
+        m = new uint256[](n);
         for (uint256 i = 0; i < n; i++) {
             m[i] = all[i];
         }
@@ -162,7 +166,7 @@ contract JobPaidMinersTest is FlywheelFixture {
         uint256 queued;
         for (uint256 i = 0; i < logs.length; i++) {
             if (logs[i].topics[0] == keccak256("JobSettlementQueued(uint256,address,uint256)")) {
-                assertEq(address(uint160(uint256(logs[i].topics[2]))), queued == 0 ? payoutA : payoutB);
+                assertEq(address(uint160(uint256(logs[i].topics[2]))), queued == 0 ? registrantA : registrantB);
                 assertEq(abi.decode(logs[i].data, (uint256)), PRICE);
                 queued++;
             }
@@ -173,7 +177,7 @@ contract JobPaidMinersTest is FlywheelFixture {
             }
             if (logs[i].topics[0] == keccak256("JobOutput(uint256,bytes32,address)")) {
                 (, address first) = abi.decode(logs[i].data, (bytes32, address));
-                assertEq(first, payoutA, "miners[0] is the job's miner");
+                assertEq(first, registrantA, "minerIds[0]'s wallet is the job's miner");
             }
         }
         assertEq(queued, 2, "one queued payment per miner");
@@ -246,18 +250,21 @@ contract JobPaidMinersTest is FlywheelFixture {
         uint256 jobId = _capped(3 * PRICE);
         vm.startPrank(keeper);
         vm.expectRevert(bytes("zero miner"));
-        JobFacet(diamond).resolveJob(jobId, keccak256("out"), new address[](0), hex"", 0, _answer());
-        address[] memory m = _miners(2);
-        m[1] = address(0);
+        JobFacet(diamond).resolveJob(jobId, keccak256("out"), new uint256[](0), hex"", 0, _answer());
+        uint256[] memory m = _miners(2);
+        m[1] = 0;
         vm.expectRevert(bytes("zero miner"));
+        JobFacet(diamond).resolveJob(jobId, keccak256("out"), m, hex"", 0, _answer());
+        m[1] = 999_999;
+        vm.expectRevert(bytes("unknown miner"));
         JobFacet(diamond).resolveJob(jobId, keccak256("out"), m, hex"", 0, _answer());
         vm.stopPrank();
     }
 
-    /// One address is paid at most once per job.
+    /// One registration id is paid at most once per job.
     function test_refusesADuplicateMiner() public {
         uint256 jobId = _capped(3 * PRICE);
-        address[] memory m = _miners(2);
+        uint256[] memory m = _miners(2);
         m[1] = m[0];
         vm.prank(keeper);
         vm.expectRevert(bytes("duplicate miner"));
@@ -272,7 +279,7 @@ contract JobPaidMinersTest is FlywheelFixture {
         vm.prank(keeper);
         vm.expectRevert(bytes("duplicate miner"));
         JobFacet(diamond).resolveJob(jobId, keccak256("out"), m, hex"", 0, _answer());
-        _resolve(jobId, 3); // three distinct miners pass
+        _resolve(jobId, 3); // three distinct registration ids pass
     }
 
     function test_onlyTheSettlementSender() public {
@@ -401,5 +408,180 @@ contract JobPaidMinersTest is FlywheelFixture {
     }
 
     bytes32 internal constant RESOLVE_JOB_MESSAGE_VECTOR =
-        0x25f0bc1488bf40a92e31dab9b71aea27c9221790c11e8a5d88cb6c63ff54f428;
+        0x8f9260c5d2ae4c5546f4212691e64af21f00755fad7cd4b73072273da6cc94cf;
+
+    // ── Per-miner prices (Ahmad, 18 Dec #13) ─────────────────────────────────
+
+    uint256 internal constant PRICE_X = 400_000; // 0.40 USDC, above the floor
+    uint256 internal constant PRICE_Y = 900_000; // 0.90 USDC
+    address internal registrantX = address(0x7E57);
+    address internal registrantY = address(0x7E58);
+    uint256 internal regX;
+    uint256 internal regY;
+
+    /// X and Y registered through the real facet, each at its own price.
+    function _registerPriced() internal {
+        _cutMinerRegistry();
+        string[] memory one = new string[](1);
+        one[0] = "WEATHER_CHECK";
+        vm.prank(registrantX);
+        regX = MinerRegistryFacet(diamond).registerMiner("ipfs://x", keccak256("x"), payoutA, PRICE_X, one);
+        vm.prank(registrantY);
+        regY = MinerRegistryFacet(diamond).registerMiner("ipfs://y", keccak256("y"), payoutB, PRICE_Y, one);
+    }
+
+    function _priced(uint256 jobId, uint256 a, uint256 b) internal {
+        uint256[] memory m = new uint256[](2);
+        (m[0], m[1]) = (a, b);
+        vm.prank(keeper);
+        JobFacet(diamond).resolveJob(jobId, keccak256("out"), m, hex"", 0, _answer());
+    }
+
+    function _pricedAsKeeper(uint256 jobId, uint256 a, uint256 b) internal {
+        uint256[] memory m = new uint256[](2);
+        (m[0], m[1]) = (a, b);
+        JobFacet(diamond).resolveJob(jobId, keccak256("out"), m, hex"", 0, _answer());
+    }
+
+    /// A priced miner is charged its own price, not the job's quote.
+    function test_twoPricedMinersSettleAtTheirOwnPrices() public {
+        _registerPriced();
+        uint256 jobId = _capped(2 * PRICE);
+        vm.recordLogs();
+        _priced(jobId, regX, regY);
+
+        assertEq(_pending(), PRICE_X + PRICE_Y, "each payable call at its authorised price");
+        assertEq(_ledger(), 2 * PRICE - PRICE_X - PRICE_Y, "the unused budget released");
+        assertEq(JobFacet(diamond).totalJobBudget(), 0);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        uint256 queued;
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].topics[0] == keccak256("JobSettlementQueued(uint256,address,uint256)")) {
+                address payee = address(uint160(uint256(logs[i].topics[2])));
+                assertEq(abi.decode(logs[i].data, (uint256)), payee == registrantX ? PRICE_X : PRICE_Y);
+                queued++;
+            }
+        }
+        assertEq(queued, 2);
+        assertEq(callback.calls(), 1);
+    }
+
+    /// Two registrations owned by the SAME wallet at different prices ($0.05 and
+    /// $0.95) never overwrite each other: each resolves at its own minPriceUsdc.
+    function test_sameWalletTwoRegistrationsKeepTheirOwnPrices() public {
+        _cutMinerRegistry();
+        MinerSeedFacet(diamond).seedIntent("WEATHER_FORECAST");
+        string[] memory c = new string[](1);
+        c[0] = "WEATHER_CHECK";
+        string[] memory f = new string[](1);
+        f[0] = "WEATHER_FORECAST";
+        vm.startPrank(registrantX);
+        uint256 cheapId = MinerRegistryFacet(diamond).registerMiner("ipfs://cheap", keccak256("cheap"), payoutA, 50_000, c);
+        uint256 priceyId = MinerRegistryFacet(diamond).registerMiner("ipfs://pricey", keccak256("pricey"), payoutA, 950_000, f);
+        vm.stopPrank();
+
+        uint256 jobId = _capped(2 * PRICE);
+        vm.recordLogs();
+        _priced(jobId, cheapId, priceyId);
+
+        assertEq(_pending(), 50_000 + 950_000, "each registration charged its exact own price");
+        assertEq(_ledger(), 2 * PRICE - 1_000_000, "unused budget released");
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        uint256[] memory amounts = new uint256[](2);
+        uint256 queued;
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].topics[0] == keccak256("JobSettlementQueued(uint256,address,uint256)")) {
+                assertEq(address(uint160(uint256(logs[i].topics[2]))), registrantX);
+                amounts[queued++] = abi.decode(logs[i].data, (uint256));
+            }
+        }
+        assertEq(queued, 2);
+        assertEq(amounts[0], 50_000, "first registration settled at $0.05");
+        assertEq(amounts[1], 950_000, "second registration settled at $0.95");
+    }
+
+    /// The job's budget caps the priced charges: over it the resolution is
+    /// refused; short of it the rest is released; exactly at it nothing is.
+    function test_budgetCapsPricedCharges() public {
+        _registerPriced();
+        uint256 short = _capped(1_200_000); // X + Y is 1.3
+        vm.prank(keeper);
+        vm.expectRevert(bytes("over the job's budget"));
+        _pricedAsKeeper(short, regX, regY);
+        assertEq(_pending(), 0);
+        uint256[] memory one = new uint256[](1);
+        one[0] = regX;
+        vm.prank(keeper);
+        JobFacet(diamond).resolveJob(short, keccak256("out"), one, hex"", 0, _answer());
+        assertEq(_ledger(), 1_200_000 - PRICE_X, "the part no priced call covers is released");
+
+        _fundWallet(2 * PRICE);
+        uint256 exact = _capped(PRICE_X + PRICE_Y);
+        _priced(exact, regX, regY);
+        assertEq(_ledger(), 1_200_000 - PRICE_X, "nothing left on the exact job");
+    }
+
+    /// Out of bounds: registration refuses a price below the floor or above the
+    /// 1 USDC cap (Ahmad, 18 Dec #4).
+    function test_priceOutOfBoundsIsRefused() public {
+        _cutMinerRegistry();
+        string[] memory one = new string[](1);
+        one[0] = "WEATHER_CHECK";
+        vm.startPrank(registrantX);
+        vm.expectRevert("MinerRegistryFacet: below min floor");
+        MinerRegistryFacet(diamond).registerMiner("ipfs://x", keccak256("x"), payoutA, 9_999, one);
+        vm.expectRevert("MinerRegistryFacet: price too high");
+        MinerRegistryFacet(diamond).registerMiner("ipfs://x", keccak256("x2"), payoutA, 1_000_001, one);
+        vm.stopPrank();
+    }
+
+    /// Even if a miner's recorded price exceeds the job's quote, settle caps
+    /// the charge at the quote the agent committed to at createJob.
+    function test_settleCapsChargeAtQuote() public {
+        _cutMinerRegistry();
+        string[] memory one = new string[](1);
+        one[0] = "WEATHER_CHECK";
+        vm.prank(registrantY);
+        uint256 idY = MinerRegistryFacet(diamond).registerMiner("ipfs://y", keccak256("y"), payoutB, PRICE_Y, one);
+        // Lower jobBasePrice after registration so quote (0.50) < miner price (0.90).
+        JobFacet(diamond).setJobBasePrice(500_000);
+        uint256 jobId = _capped(500_000);
+        uint256[] memory m = new uint256[](1);
+        m[0] = idY;
+        vm.prank(keeper);
+        JobFacet(diamond).resolveJob(jobId, keccak256("out"), m, hex"", 0, _answer());
+        assertEq(_pending(), 500_000, "capped at quote");
+        assertEq(_ledger(), 0);
+    }
+
+    /// A miner registered before per-miner pricing has no price on record and
+    /// settles at the job's quote, as it always did.
+    function test_unpricedMinerSettlesAtTheQuote() public {
+        _registerPriced();
+        uint256 jobId = _capped(2 * PRICE);
+        _priced(jobId, regX, REG_A);
+        assertEq(_pending(), PRICE_X + PRICE, "the priced one at its price, the seeded one at the quote");
+        assertEq(_ledger(), 2 * PRICE - PRICE_X - PRICE);
+    }
+
+    /// The multiplier of the job's intent scales a priced miner's charge, the
+    /// same floor x multiplier every rail books.
+    function test_pricedMinerChargesWithTheDemandMultiplier() public {
+        _registerPriced();
+        PricingFacet(diamond).setDemandTiers([uint256(100), 200, 300, 400], [uint256(20_000), 20_000, 20_000, 20_000]);
+        PricingFacet(diamond).setVolumeOracle(address(this));
+        bytes32[] memory ids = new bytes32[](1);
+        ids[0] = WEATHER;
+        uint256[] memory vols = new uint256[](1);
+        vols[0] = 500;
+        PricingFacet(diamond).setIntentVolumes(ids, vols);
+
+        uint256 jobId = _capped(3 * PRICE); // the quote is 2x too: 2 <= 3
+        uint256[] memory m = new uint256[](1);
+        m[0] = regX;
+        vm.prank(keeper);
+        JobFacet(diamond).resolveJob(jobId, keccak256("out"), m, hex"", 0, _answer());
+        assertEq(_pending(), 2 * PRICE_X, "0.40 at 2x");
+        assertEq(_ledger(), 3 * PRICE - 2 * PRICE_X);
+    }
 }

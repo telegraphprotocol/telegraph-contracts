@@ -22,6 +22,8 @@ import "../evm/libraries/LibMinerIndex.sol";
 import "../evm/libraries/LibLedger.sol";
 import "../evm/libraries/LibEscrowBond.sol";
 import "../evm/libraries/LibBounds.sol";
+import "../evm/libraries/LibRootAttest.sol";
+import "../evm/libraries/LibValidatorSeat.sol";
 
 /// Every diamond storage namespace as a state variable, so that
 /// `forge inspect` prints all their layouts. CI holds them to
@@ -49,6 +51,8 @@ contract StorageLayoutHarness {
     LibLedger.Layout internal ledger;
     LibEscrowBond.Layout internal escrowBond;
     LibBounds.Layout internal bounds;
+    LibRootAttest.Layout internal rootAttest;
+    LibValidatorSeat.Layout internal validatorSeat;
 }
 
 /// AUDIT section 6: the namespaces never share a base slot, and the structs
@@ -61,7 +65,7 @@ contract StorageLayoutTest is Test {
     LibRevenue.QueuedJob[2] internal queued;
 
     function test_namespacesAreDistinct() public pure {
-        bytes32[22] memory p = [
+        bytes32[24] memory p = [
             LibDiamond.DIAMOND_STORAGE_POSITION,
             DiamondStorage.DIAMOND_STORAGE_POSITION,
             LibParams.POSITION,
@@ -83,7 +87,9 @@ contract StorageLayoutTest is Test {
             LibLedger.POSITION,
             keccak256("telegraph.adminimport.v1"), // AdminImportFacet (internal)
             LibEscrowBond.POSITION,
-            LibBounds.POSITION
+            LibBounds.POSITION,
+            LibRootAttest.POSITION,
+            LibValidatorSeat.POSITION
         ];
         for (uint256 i = 0; i < p.length; i++) {
             for (uint256 j = 0; j < i; j++) {

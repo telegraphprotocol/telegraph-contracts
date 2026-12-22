@@ -8,6 +8,7 @@ import "./LibRevenue.sol";
 import "./LibProtocolFees.sol";
 import "./LibPause.sol";
 import "./LibLedgerActivationOps.sol";
+import "./LibRootAttest.sol";
 
 /// @title LibEntitlementPublishOps
 /// @notice The bodies of EntitlementFacet's root publishing: propose a settled
@@ -49,6 +50,7 @@ library LibEntitlementPublishOps {
         uint64 at = e.proposedAt[epochId];
         require(at != 0, "roots not proposed");
         require(block.timestamp >= uint256(at) + LibEntitlement.delay(e), "activation delay not over");
+        require(LibRootAttest.verified(LibEpochMeta.stateSequence(epochId)), "roots not verified");
         _check(e, r);
         _activate(e, epochId, r, psr);
     }

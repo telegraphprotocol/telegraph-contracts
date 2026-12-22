@@ -210,14 +210,14 @@ contract JobRequestsTest is FlywheelFixture {
         vm.startPrank(wallet);
         usdc.approve(diamond, 10 * USDC);
         vm.stopPrank();
-        SettlementFacet(diamond).setPaused(true);
+        SettlementFacet(diamond).pause();
         vm.startPrank(wallet);
         vm.expectRevert(bytes("paused"));
         JobFacet(diamond).createJob(WEATHER, _city("London"), address(0));
         vm.expectRevert(bytes("paused"));
         JobFacet(diamond).createJobAndPay(WEATHER, _city("London"), address(0), PRICE);
         vm.stopPrank();
-        SettlementFacet(diamond).setPaused(false);
+        SettlementFacet(diamond).unpause();
         vm.prank(wallet);
         JobFacet(diamond).createJob(WEATHER, _city("London"), address(0));
     }

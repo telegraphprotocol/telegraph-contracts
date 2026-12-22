@@ -9,7 +9,7 @@ import "../libraries/LibGasRefund.sol";
 import "../libraries/LibEntitlementPublishOps.sol";
 import "../libraries/LibLedger.sol";
 import "../libraries/LibDiamond.sol";
-import "../libraries/LibLedger.sol";
+import "../libraries/LibRootAttest.sol";
 import "../libraries/LibSettlementPace.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -112,6 +112,36 @@ contract EntitlementFacet {
         if (stateSequence > LibLedger.layout().activeSeq && stateSequence < latest) stateSequence = latest;
         e.vetoedThroughSequence = stateSequence;
         emit EntitlementRootsVetoedThrough(stateSequence);
+    }
+
+    event RootsVerifiedThrough(uint256 stateSequence, address by);
+
+    /// @notice The guardian (watcher) vouches for every root settled at or
+    /// before `stateSequence` after rebuilding it; only then may they activate
+    /// (LibRootAttest). An offline watcher leaves roots pending.
+    function attestRootsThrough(uint256 stateSequence) external {
+        require(msg.sender == LibLedger.layout().guardian, "not the guardian");
+        _verify(stateSequence);
+    }
+
+    /// @notice The owner's recovery (tier 2): the same, after reviewing the
+    /// accounting while the watcher could not.
+    function approveRootsThrough(uint256 stateSequence) external {
+        LibDiamond.enforceIsContractOwner();
+        _verify(stateSequence);
+    }
+
+    function rootsVerifiedThrough() external view returns (uint256) {
+        return LibRootAttest.layout().verifiedThrough;
+    }
+
+    function _verify(uint256 s) private {
+        LibRootAttest.Layout storage a = LibRootAttest.layout();
+        require(s > a.verifiedThrough, "already verified through");
+        // Only what settled: never a blank approval of future roots.
+        require(s <= DiamondStorage.getStorage().stateSequence, "not settled yet");
+        a.verifiedThrough = uint64(s);
+        emit RootsVerifiedThrough(s, msg.sender);
     }
 
     /// @notice Seconds between proposing roots and their becoming claimable.

@@ -215,22 +215,11 @@ library LibSettlementOps {
 
     /// @dev Fallback chain exists so diamonds deployed before this fix are not
     /// bricked by an upgrade: if settlementOracle was never set, the pricing
-    /// volumeOracle (same node key in every deployment we have) is accepted,
-    /// and the owner is always accepted as a manual override. Once
-    /// setSettlementOracle has been called, only that address (or the owner)
-    /// may settle.
+    /// volumeOracle (same node key in every deployment we have) is accepted.
+    /// Once setSettlementOracle has been called, only that address may settle.
+    /// The owner is not accepted: it rotates the key, it never acts as the node.
     function _enforceCanSubmitEpoch(DiamondStorage.AppStorage storage ds) private view {
-        if (ds.settlementOracle != address(0)) {
-            require(
-                msg.sender == ds.settlementOracle || msg.sender == LibDiamond.contractOwner(),
-                "not authorized to submit epoch"
-            );
-            return;
-        }
-        require(
-            (ds.volumeOracle != address(0) && msg.sender == ds.volumeOracle)
-                || msg.sender == LibDiamond.contractOwner(),
-            "not authorized to submit epoch"
-        );
+        address oracle = ds.settlementOracle != address(0) ? ds.settlementOracle : ds.volumeOracle;
+        require(oracle != address(0) && msg.sender == oracle, "not authorized to submit epoch");
     }
 }

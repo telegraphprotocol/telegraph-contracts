@@ -129,6 +129,7 @@ contract WSPaymentsTest is Test {
         port.__setTreasury(payable(owner));
 
         port.__setOwner(owner);
+        port.setSettlementOracle(owner); // the owner no longer submits as itself
 
         usdc.mint(agent1, 1_000_000_000);
         usdc.mint(agent2, 1_000_000_000);

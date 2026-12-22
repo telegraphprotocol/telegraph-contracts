@@ -5,6 +5,7 @@ import "../libraries/LibParams.sol";
 import "../libraries/DiamondStorage.sol";
 import "../libraries/LibValidatorSetOps.sol";
 import "../libraries/LibValidatorHandoffOps.sol";
+import "../libraries/LibValidatorSeat.sol";
 import "../libraries/LibQuorum.sol";
 import "../libraries/LibDiamond.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -66,7 +67,7 @@ contract ValidatorRegistryFacet {
         return (ds.blsBypassEpochEnabled, ds.blsBypassJobEnabled);
     }
 
-    /// Opens validator registration to anyone, or closes it to the owner only.
+    /// Opens validator registration to anyone, or closes it to everyone.
     /// Closed by default: until multi-validator consensus exists, the network
     /// runs one validator, and anyone else joining the active set would raise
     /// tau() past what that validator signs alone, halting settlement.
@@ -77,8 +78,22 @@ contract ValidatorRegistryFacet {
         emit ValidatorRegistrationOpenSet(open);
     }
 
-    /// @notice The stake a new validator must post now: 1 MACHINA, or the
-    /// MACHINA worth the admin's USD minimum (LibParams) when that is more.
+    event ValidatorSeatApproved(address indexed managerKey, bool approved);
+
+    /// Lets one named manager register (its own stake and proof of possession)
+    /// while registration stays closed, so seating a validator never opens it to
+    /// anyone. Used up by that registration.
+    function approveValidatorSeat(address managerKey, bool approved) external {
+        LibDiamond.enforceIsContractOwner();
+        LibValidatorSeat.layout().approved[managerKey] = approved;
+        emit ValidatorSeatApproved(managerKey, approved);
+    }
+
+    function validatorSeatApproved(address managerKey) external view returns (bool) {
+        return LibValidatorSeat.layout().approved[managerKey];
+    }
+
+    /// @notice The stake a new validator must post now: one whole stake token.
     function validatorMinStake() external view returns (uint256) {
         return LibValidatorSetOps.minStake();
     }

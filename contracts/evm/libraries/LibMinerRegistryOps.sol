@@ -156,6 +156,7 @@ library LibMinerRegistryOps {
         require(yamlHash != bytes32(0), "MinerRegistryFacet: empty hash");
         require(feeAddress != address(0), "MinerRegistryFacet: zero fee address");
         require(minPriceUsdc >= LibParams.minerMinPriceUsdc(), "MinerRegistryFacet: below min floor");
+        require(minPriceUsdc <= 1_000_000, "MinerRegistryFacet: price too high");
         require(supportedIntents.length > 0, "MinerRegistryFacet: no intents");
 
         // ── Enforce subset: every supportedIntent must be canonical ──

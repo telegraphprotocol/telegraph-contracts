@@ -24,6 +24,10 @@ contract JobFacetBLSHarness is JobFacet, ValidatorRegistryFacet {
         LibDiamond.setContractOwner(o);
     }
 
+    function __setSettlementOracle(address o) external {
+        DiamondStorage.getStorage().settlementOracle = o;
+    }
+
     // Test-only: seed a Funded job directly, bypassing the full
     // createJob/escrow/pricing flow, this test targets the BLS gate
     // specifically, not the financial flow (covered elsewhere).
@@ -125,6 +129,7 @@ contract JobFacetBLSTest is Test {
         harness.__setMachinaToken(address(machina));
 
         harness.__setOwner(address(this));
+        harness.__setSettlementOracle(address(this)); // the owner no longer resolves as itself
         harness.setValidatorRegistrationOpen(true);
 
         for (uint256 i = 0; i < 4; i++) {

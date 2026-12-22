@@ -157,6 +157,8 @@ contract DiamondABI {
     function bondFromEscrowConfig() external view returns (address attester, bool enabled) { assembly { return(0, 0) } }
     function bondFromEscrowDigests(LibEscrowBond_BondFromEscrow calldata p) external view returns (bytes32 ownerDigest, bytes32 attesterDigest) { assembly { return(0, 0) } }
     function bondNonce(address owner) external view returns (uint256 _o0) { assembly { return(0, 0) } }
+    function callbackFee() external view returns (uint256 _o0) { assembly { return(0, 0) } }
+    function callbackFeeOf(uint256 jobId) external view returns (uint256 _o0) { assembly { return(0, 0) } }
     function cancelJob(uint256 jobId) external { assembly { return(0, 0) } }
     function cancelUnbond() external { assembly { return(0, 0) } }
     function cancelWithdraw() external { assembly { return(0, 0) } }
@@ -346,8 +348,8 @@ contract DiamondABI {
     function reregisterMinerFor(address miner, uint256 registrationId, string calldata yamlUrl, bytes32 yamlHash, address feeAddress, uint256 minPriceUsdc, string[] calldata supportedIntents, uint256 maxBond, uint256 deadline, bytes calldata signature) external { assembly { return(0, 0) } }
     function rescuableBalance(address token) external view returns (uint256 _o0) { assembly { return(0, 0) } }
     function rescueERC20(address token, address to, uint256 amount) external { assembly { return(0, 0) } }
-    function resolveJob(uint256 jobId, bytes32 outputHash, address[] calldata miners, bytes calldata aggSig, uint256 signerBitmap, OnChainData calldata response) external { assembly { return(0, 0) } }
-    function resolveJobMessage(uint256 jobId, bytes32 outputHash, address[] calldata miners, OnChainData calldata response) external view returns (bytes32 _o0) { assembly { return(0, 0) } }
+    function resolveJob(uint256 jobId, bytes32 outputHash, uint256[] calldata minerIds, bytes calldata aggSig, uint256 signerBitmap, OnChainData calldata response) external { assembly { return(0, 0) } }
+    function resolveJobMessage(uint256 jobId, bytes32 outputHash, uint256[] calldata minerIds, OnChainData calldata response) external view returns (bytes32 _o0) { assembly { return(0, 0) } }
     function resumeIntent(string calldata intent) external { assembly { return(0, 0) } }
     function retireIntent(string calldata intent) external { assembly { return(0, 0) } }
     function revenuePools() external view returns (uint256 minerIn, uint256 evaluatorIn, uint256 unclaimed) { assembly { return(0, 0) } }
@@ -355,6 +357,7 @@ contract DiamondABI {
     function rotateOperatorKey(address newOperatorKey) external { assembly { return(0, 0) } }
     function setBLSBypass(bool epochEnabled, bool jobEnabled) external { assembly { return(0, 0) } }
     function setBondAttester(address attester) external { assembly { return(0, 0) } }
+    function setCallbackFee(uint256 amount) external { assembly { return(0, 0) } }
     function setChainType(string calldata _chain, bool _isMainnet) external { assembly { return(0, 0) } }
     function setDefaultChargeLimit(uint256 limit) external { assembly { return(0, 0) } }
     function setDemandTiers(uint256[4] calldata thresholds, uint256[4] calldata multipliers) external { assembly { return(0, 0) } }
