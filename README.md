@@ -3,7 +3,9 @@
 The Telegraph protocol's on-chain contracts: one EIP-2535 diamond with its facets and libraries,
 the deploy and upgrade scripts, and the Foundry tests. Payments settle in USDC.
 
-Source: the Telegraph monorepo at commit `a6269ded` (16 Dec 2026).
+Source: the Telegraph monorepo, `exp/stage-node-fixes` at commit `d1291c2c` (23 Dec 2026), synced
+to this repo at `908b030` / tag `season2-part2` — always audit the tag's head (Ahmad, 23 Dec: auditors
+use the latest commit everywhere).
 
 ## Layout
 
@@ -35,7 +37,7 @@ Solidity 0.8.30, via-IR, `evm_version = prague`. Foundry 1.x.
 |---|---|
 | Diamond | [`0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`](https://sepolia.etherscan.io/address/0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b) |
 | Chain id | 11155111 |
-| Facets | upgraded to this code on 16 Dec 2026; addresses in `deployments/sepolia.json` |
+| Facets | upgraded to this code on 22 Dec 2026 (52/52 cut txs); addresses in `deployments/sepolia.json` |
 
 Check it against this checkout: `cd contracts && forge build && cd .. && scripts/mainnet/verify-deployment.sh deployments/sepolia.json`.
 
