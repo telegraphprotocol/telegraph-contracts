@@ -37,7 +37,7 @@ Copied from [SECURITY.md](SECURITY.md). If the two ever differ, SECURITY.md wins
 
 | In scope | |
 |---|---|
-| Source | `contracts/evm/**` at release tag `season2-part2` (contracts at commit `b2c8bae`; Telegraph monorepo `exp/stage-node-fixes` `d1291c2c`) |
+| Source | `contracts/evm/**` at release tag `season2-part2-fix1` (contracts at commit `8162ff3`; Telegraph monorepo `ab23231f`). Reports against older commits are checked against this tag first. |
 | Deployment | the Ethereum Sepolia diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b` and the facets listed in `deployments/sepolia.json` |
 
 Out of scope: `contracts/script` and `contracts/tests` (tooling), `contracts/lib` (forge-std, OpenZeppelin),

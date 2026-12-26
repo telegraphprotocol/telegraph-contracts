@@ -3,9 +3,10 @@
 The Telegraph protocol's on-chain contracts: one EIP-2535 diamond with its facets and libraries,
 the deploy and upgrade scripts, and the Foundry tests. Payments settle in USDC.
 
-Source: the Telegraph monorepo, `exp/stage-node-fixes` at commit `d1291c2c` (23 Dec 2026), synced
-to this repo at `908b030` / tag `season2-part2` — always audit the tag's head (Ahmad, 23 Dec: auditors
-use the latest commit everywhere).
+Source: the Telegraph monorepo at commit `ab23231f` (27 Dec 2026, the security fixes from the first
+round of reports), synced to this repo at `8162ff3` / tag `season2-part2-fix1`. Always audit the latest
+tag's head. The earlier baseline is tag `season2-part2`; what changed since is listed in
+[SECURITY.md](SECURITY.md#fixed-since-season2-part2).
 
 ## Layout
 

@@ -26,7 +26,7 @@ How to audit the contracts, with tools and commands: [AUDIT_GUIDE.md](AUDIT_GUID
 
 | In scope | |
 |---|---|
-| Source | `contracts/evm/**` at release tag `season2-part2` (contracts at commit `908b030`; Telegraph monorepo `exp/stage-node-fixes` `d1291c2c`) |
+| Source | `contracts/evm/**` at release tag `season2-part2-fix1` (contracts at commit `8162ff3`; Telegraph monorepo `ab23231f`). Reports against older commits are checked against this tag first. |
 | Deployment | the Ethereum Sepolia diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b` and the facets listed in `deployments/sepolia.json` |
 
 Out of scope: `contracts/script` and `contracts/tests` (tooling), `contracts/lib` (forge-std, OpenZeppelin),
@@ -35,6 +35,38 @@ code under `contracts/evm` that the deployment does not use (`evm/test/`, `evm/e
 the off-chain node, websites and third-party services, issues that need the owner or another privileged
 key to act against the protocol, gas-only optimisations, and anything already listed in
 `docs/ops/contracts.md` as a known limit.
+
+## Owner and privileged roles
+
+The owner, the node keys and the watcher key are trusted by design. Upgrades, the emergency withdrawal,
+rescue and parameter changes are owner powers. On mainnet they sit behind tiered roles (an AccessManager,
+a 48-hour timelock on the most powerful tier that another tier can cancel, and multisig wallets). The
+Sepolia diamond still has one test owner key; the tiers are added there after the current round of fixes.
+A report that needs one of these keys to act against the protocol is out of scope, as above. A report
+that one of these roles can do more than `docs/ops/contracts.md` says it can is in scope.
+
+## Fixed since `season2-part2`
+
+These reports are fixed at `season2-part2-fix1` and live on the Sepolia diamond. Please re-test against
+the new tag and reply in your report if something is still open.
+
+- A removed intent could be registered again (`removeIntent` now sticks until the admin adds the name back).
+- A suspended intent could take new jobs or be retired.
+- A stale validator manager handoff offer outlived the validator and could take a later validator's stake.
+- A manager change mid-epoch voided in-flight quorum signatures (the set id now changes at the next boundary).
+- Manager and operator keys could overlap across validators; one BLS key could back several seats.
+- An evicted validator's unbond claim was left out of the MACHINA obligations.
+- The lifetime deposit counter (`uint64`) could fill up and block deposits and refunds.
+- `challengeSum` accepted a preimage with a wrong domain tag, so a bad root could not be challenged.
+- The gas refund could be drained by batching refunded calls from a contract or a delegated (EIP-7702) node key.
+- A forfeited intent proposal bond did not reach the treasury.
+- `kindOf` read a name ending in `_` differently from `extends`.
+- A repeated question key changed an intent spec's fingerprint.
+- An updated or deregistered miner left its old `byIntentId` index entry behind.
+- `registerWasm` and `deregisterEntity` did not use up a held relayed signature.
+- The node key could settle an epoch id near `2^32` and stop `nextEpochToSettle`.
+
+Other open reports are still being worked on; we reply in each report's thread.
 
 ## Good-faith testing
 
