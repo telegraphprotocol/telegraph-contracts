@@ -249,15 +249,17 @@ contract EntityBondTest is FlywheelFixture {
         assertEq(usdc.balanceOf(proposer), 100e6, "a withdrawal is never kept");
     }
 
-    /// Kept: it stops being owed, so the treasury can take it (rescueERC20),
+    /// Kept: it is accrued to protocolFeesOwed, so the treasury takes it via
+    /// claimProtocolFees (rescueERC20 refuses the settlement token — report
+    /// 2026-12-23 F-03: unaccrued, the bond leaked into unobligated free USDC),
     /// and nothing is released to the proposer.
     function test_proposalBond_keptOnRejectionWhenSet() public {
         uint256 bond = _propose(true);
-        uint256 rescuable = TreasuryFacet(diamond).rescuableBalance(address(usdc));
+        uint256 owed = TreasuryFacet(diamond).protocolFeesOwed();
         IntentCatalogFacet(diamond).rejectIntent(PROPOSED);
         (uint256 released,) = MinerRegistryFacet(diamond).releasedMinerBond(proposer);
         assertEq(released, 0, "nothing released");
-        assertEq(TreasuryFacet(diamond).rescuableBalance(address(usdc)), rescuable + bond, "the treasury's now");
+        assertEq(TreasuryFacet(diamond).protocolFeesOwed(), owed + bond, "the treasury's now");
     }
 
     /// Editing a pending proposal takes no further bond.
@@ -605,7 +607,7 @@ contract EntityBondTest is FlywheelFixture {
         assertEq(IntentCatalogFacet(diamond).getIntentVersion("DUP_TEST_DUBAI"), 2);
         MinerRegistryFacet(diamond).removeIntent("DUP_TEST_DUBAI");
         assertEq(IntentCatalogFacet(diamond).getIntentVersion("DUP_TEST_DUBAI"), 0);
-        _register("DUP_TEST_DUBAI", _weather("Dubai"));
+        IntentCatalogFacet(diamond).addIntent("DUP_TEST_DUBAI", "Weather.", _weather("Dubai"));
         assertEq(IntentCatalogFacet(diamond).getIntentVersion("DUP_TEST_DUBAI"), 1);
         assertEq(IntentCatalogFacet(diamond).getIntentSpecAt("DUP_TEST_DUBAI", 1).toleranceBps, 50);
     }
@@ -662,7 +664,7 @@ contract EntityBondTest is FlywheelFixture {
         _register("DUP_TEST_DUBAI", _weather("Dubai"));
         IntentCatalogFacet(diamond).suspendIntent("DUP_TEST_DUBAI");
         MinerRegistryFacet(diamond).removeIntent("DUP_TEST_DUBAI");
-        _register("DUP_TEST_DUBAI", _weather("Dubai"));
+        IntentCatalogFacet(diamond).addIntent("DUP_TEST_DUBAI", "Weather.", _weather("Dubai"));
         assertFalse(IntentCatalogFacet(diamond).isIntentSuspended("DUP_TEST_DUBAI"), "a new life starts live");
     }
 
@@ -703,8 +705,7 @@ contract EntityBondTest is FlywheelFixture {
         IntentCatalogFacet(diamond).registerIntent(REGISTERED, "Weather in Paris, a judgment intent.", none);
         IntentCatalogFacet(diamond).approveBootstrapEvaluator(REGISTERED);
         MinerRegistryFacet(diamond).removeIntent(REGISTERED);
-        vm.prank(proposer);
-        IntentCatalogFacet(diamond).registerIntent(REGISTERED, "Weather in Paris, a judgment intent.", none);
+        IntentCatalogFacet(diamond).addIntent(REGISTERED, "Weather in Paris, a judgment intent.", none); // only the admin re-adds a removed name
         assertFalse(IntentCatalogFacet(diamond).hasBootstrapEvaluator(REGISTERED), "a new life starts unapproved");
     }
 

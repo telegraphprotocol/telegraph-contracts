@@ -21,9 +21,19 @@ contract AdvEpochIdTest is AdvBase {
         this.submitAs(uint256(type(uint32).max) + 1);
     }
 
-    function test_N3_largestEpochIdKeepsTheMarkInUint32() public {
-        _submit(uint256(type(uint32).max) - 1);
-        assertEq(SettlementFacet(diamond).nextEpochToSettle(), type(uint32).max);
+    function test_farFutureEpochIdRefused() public {
+        vm.expectRevert(bytes("epoch id too far ahead"));
+        this.submitAs(uint256(type(uint32).max) - 1);
+        vm.expectRevert(bytes("epoch id too far ahead"));
+        this.submitAs(LibSettlementOps.MAX_EPOCH_SKIP + 1);
+    }
+
+    function test_fewEpochsAheadStillSettlesAndTheCounterMoves() public {
+        _submit(LibSettlementOps.MAX_EPOCH_SKIP);
+        assertEq(SettlementFacet(diamond).nextEpochToSettle(), LibSettlementOps.MAX_EPOCH_SKIP + 1);
+        vm.warp(block.timestamp + 1 days);
+        _submit(LibSettlementOps.MAX_EPOCH_SKIP + 1 + LibSettlementOps.MAX_EPOCH_SKIP);
+        assertEq(SettlementFacet(diamond).nextEpochToSettle(), 2 * LibSettlementOps.MAX_EPOCH_SKIP + 2);
     }
 
     function submitAs(uint256 epoch) external {

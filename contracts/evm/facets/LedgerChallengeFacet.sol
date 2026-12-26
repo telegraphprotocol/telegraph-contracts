@@ -115,17 +115,27 @@ contract LedgerChallengeFacet {
     ) external {
         LibLedger.Root storage R = _pending(seq);
         _climbs(R, index, level, keccak256(preimage), claimedC, claimedR, path);
+        // The domain tag is part of the format (LibLedgerProof: leaves 0x00, inner
+        // nodes 0x01). A node committed with any other tag is not a legal tree node,
+        // and the tag-specific proofs cannot run on it — so the malformed preimage
+        // halts the root here instead of reverting (report 2026-12-23, Aghazie F1:
+        // an unchallengeable root would otherwise activate and drain escrow).
+        bool validFormat;
         uint256 c;
         uint256 r;
         if (level == 0) {
-            require(preimage.length == 37, "ledger: invalid proof");
-            (c, r) = (uint64(bytes8(preimage[21:29])), uint64(bytes8(preimage[29:37])));
+            validFormat = preimage.length == 37 && preimage[0] == 0x00;
+            if (validFormat) {
+                (c, r) = (uint64(bytes8(preimage[21:29])), uint64(bytes8(preimage[29:37])));
+            }
         } else {
-            require(preimage.length == 97, "ledger: invalid proof");
-            c = uint256(uint64(bytes8(preimage[33:41]))) + uint64(bytes8(preimage[81:89]));
-            r = uint256(uint64(bytes8(preimage[41:49]))) + uint64(bytes8(preimage[89:97]));
+            validFormat = preimage.length == 97 && preimage[0] == 0x01;
+            if (validFormat) {
+                c = uint256(uint64(bytes8(preimage[33:41]))) + uint64(bytes8(preimage[81:89]));
+                r = uint256(uint64(bytes8(preimage[41:49]))) + uint64(bytes8(preimage[89:97]));
+            }
         }
-        require(c != claimedC || r != claimedR, "ledger: no violation");
+        require(!validFormat || c != claimedC || r != claimedR, "ledger: no violation");
         _halt(R, seq, LibLedger.KIND_SUM, address(0));
     }
 

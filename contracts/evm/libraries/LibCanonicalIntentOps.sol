@@ -96,6 +96,8 @@ library LibCanonicalIntentOps {
     function removeIntent(string calldata intent) external {
         _onlyAdmin();
         LibIntentRemoval.remove(intent);
+        // Only a governance removal blocks registerIntent; a creator's retire does not.
+        LibRegistrationAuth.layout().removedIntents[keccak256(bytes(intent))] = true;
     }
 
     // ── Collector approvals (LibRegistrationAuth) ────────────────────────────

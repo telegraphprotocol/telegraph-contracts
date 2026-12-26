@@ -497,6 +497,24 @@ contract LedgerFacetTest is FlywheelFixture {
         assertEq(_liability(), 0);
     }
 
+    /// Lifetime flow past uint64 does not lock deposits (GHSA-wvmv): only
+    /// what escrow holds is capped.
+    function test_deposit_recycledCapitalDoesNotFillTheCap() public {
+        uint256 big = uint256(type(uint64).max) - 10;
+        _fund(alice, big);
+        _request(alice, big);
+        vm.warp(_now() + 30 minutes);
+        uint64 s = _submit(_h(_none(), 0));
+        vm.prank(alice);
+        assertEq(L.executeWithdraw(s, _proof(alice)), big);
+        assertEq(_liability(), 0);
+
+        _fund(bob, 100 * USDC);
+        (uint256 td, uint256 tw,, uint256 e,) = L.ledgerTotals();
+        assertEq(td - tw, 100 * USDC);
+        assertEq(e, 100 * USDC);
+    }
+
     /// Users keep their money while the diamond is paused.
     function test_usersAreNotPaused() public {
         SettlementFacet(diamond).pause();

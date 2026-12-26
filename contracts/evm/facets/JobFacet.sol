@@ -5,6 +5,7 @@ import "../libraries/LibBounds.sol";
 import "../libraries/LibParams.sol";
 import "../libraries/LibJobRing.sol";
 import "../libraries/LibJobOps.sol";
+import "../libraries/LibJobSettleOps.sol";
 import "../libraries/DiamondStorage.sol";
 import "../libraries/LibRevenue.sol";
 import "../libraries/LibProtocolFees.sol";
@@ -14,7 +15,6 @@ import "../libraries/LibCallbackFee.sol";
 import "../libraries/LibQuorum.sol";
 import "../libraries/LibDiamond.sol";
 import "../interfaces/IERC8183Job.sol";
-import "../interfaces/ISubnetReceiverContract.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract JobFacet is IERC8183Job {
@@ -145,40 +145,8 @@ contract JobFacet is IERC8183Job {
 
         address[] memory one = new address[](1);
         one[0] = miner;
-        _settle(jobId, job.callback, outputHash, one, response);
+        LibJobSettleOps.settle(jobId, outputHash, one, response);
         LibGasRefund.refund(startGas); // the node key's gas, from the Gas Subsidy Pool
-    }
-
-    /// LibJobOps.settle, then the agent's callback. It gets a fixed stipend,
-    /// never the rest of the transaction: one that burned everything left too
-    /// little to finish, so the resolution reverted for good, every retry cost
-    /// the node key its gas, and the agent could cancel with the answer already
-    /// public. A callback needing more simply fails here. An address with no
-    /// code (a wallet, or a callback whose code is gone) is skipped: Solidity
-    /// checks the code outside the try, so the whole resolution reverted.
-    function _settle(
-        uint256 jobId,
-        address callback,
-        bytes32 outputHash,
-        address[] memory miners,
-        OnChainData calldata response
-    ) internal {
-        // Read before settle/callback: a callback creating the job 4,096 later reuses this slot.
-        address agent = LibJobRing.at(jobId).agent;
-        LibJobOps.settle(jobId, outputHash, miners);
-        bool ran;
-        if (callback.code.length > 0) {
-            uint256 g = gasleft();
-            try ISubnetReceiverContract(callback).subnetMessage{gas: LibParams.callbackGas()}(
-                jobId, true, response, ""
-            ) {
-                ran = true;
-            } catch {
-                emit JobCallbackFailed(jobId);
-            }
-            LibGasRefund.exclude(g - gasleft()); // the node key pays the callback's gas (N1)
-        }
-        LibCallbackFee.settleOut(jobId, agent, ran, msg.sender);
     }
 
     /// @notice transitionToTerminal paying every miner registration whose answer
@@ -211,21 +179,7 @@ contract JobFacet is IERC8183Job {
                 require(minerIds[k] != minerIds[i], "duplicate miner");
             }
         }
-        address agent = job.agent;
-        LibJobOps.settleByIds(jobId, outputHash, minerIds);
-        bool ran;
-        if (job.callback.code.length > 0) {
-            uint256 g = gasleft();
-            try ISubnetReceiverContract(job.callback).subnetMessage{gas: LibParams.callbackGas()}(
-                jobId, true, response, ""
-            ) {
-                ran = true;
-            } catch {
-                emit JobCallbackFailed(jobId);
-            }
-            LibGasRefund.exclude(g - gasleft());
-        }
-        LibCallbackFee.settleOut(jobId, agent, ran, msg.sender);
+        LibJobSettleOps.settleByIds(jobId, outputHash, minerIds, response);
         LibGasRefund.refund(startGas);
     }
 

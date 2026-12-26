@@ -2,7 +2,6 @@
 pragma solidity ^0.8.4;
 
 import "./DiamondStorage.sol";
-import "./LibRegistrationAuth.sol";
 import "./LibIntentCatalog.sol";
 import "./LibMinerBond.sol";
 
@@ -52,7 +51,6 @@ library LibIntentRemoval {
         if (bond != 0) {
             emit MinerBondReleased(creator, bond, LibMinerBond.release(LibMinerBond.layout(), creator, bond));
         }
-        LibRegistrationAuth.layout().removedIntents[key] = true;
         emit IntentRemoved(intent, msg.sender);
     }
 }

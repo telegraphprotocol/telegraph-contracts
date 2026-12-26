@@ -7,11 +7,13 @@ import "./LibParams.sol";
 import "./LibQuorum.sol";
 import "./LibPause.sol";
 import "./LibJobRing.sol";
+import "./LibIntentCatalog.sol";
 import "./LibMinerIndex.sol";
 import "./LibRevenue.sol";
 import "./LibProtocolFees.sol";
 import "./LibGasRefund.sol";
 import "./LibCallbackFee.sol";
+import "./LibJobSettleOps.sol";
 import "../interfaces/OnChainData.sol";
 import "../interfaces/ISubnetReceiverContract.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -47,8 +49,6 @@ library LibJobOps {
     event JobCancelled(uint256 indexed jobId);
     event JobFailed(uint256 indexed jobId, uint8 reason);
     event JobCallbackFailed(uint256 indexed jobId);
-    event JobTerminal(uint256 indexed jobId, uint256 fee, uint256 minerPaid);
-    event JobOutput(uint256 indexed jobId, bytes32 outputHash, address miner);
 
     /// Failure reasons in a failJob (the callback gets the words).
     uint8 internal constant FAIL_NO_MINER = 1; // no miner answered
@@ -88,13 +88,16 @@ library LibJobOps {
         // registration id) was priced at the 1.0x base whatever the intent's
         // demand.
         require(ds.isCanonicalIntentSet[intentId], "not a canonical intent");
+        // A suspended intent's nodes stopped routing it: a job here would take the
+        // agent's USDC and sit until the cancel delay (report 2026-12-23, Juhan F-04).
+        require(!LibIntentCatalog.layout().suspended[intentId], "intent suspended");
 
         uint256 total = ds.jobBasePrice;
         require(total > 0, "job price not set");
 
         uint256 volume = ds.intentVolume24h[intentId];
         if (volume > 0 || ds.demandThresholds[0] > 0) {
-            uint256 multiplierBps = _getDemandMultiplier(ds, volume);
+            uint256 multiplierBps = LibJobSettleOps.demandMultiplier(ds, volume);
             uint256 dynamicPrice = (total * multiplierBps) / FEE_DENOMINATOR;
             if (dynamicPrice > total) {
                 total = dynamicPrice;
@@ -221,81 +224,6 @@ library LibJobOps {
         return "the node could not process the answer";
     }
 
-    /// @notice transitionToTerminal's body, for one miner or several (Ahmed,
-    /// 2026-11-13: every miner whose answer the delivered one uses is paid).
-    /// Each miner is one call charged at its authorised price (Ahmad, 18 Dec
-    /// #13: floor x the intent's demand multiplier, the endpoint pricing rules;
-    /// an address priced before per-miner pricing has none on record and
-    /// settles at the job's quote, which already carries the multiplier), from
-    /// what the agent reserved at create — the sum never above maxBudget — and
-    /// the rest goes to the agent's ledger as a refund does. miners[0] is the
-    /// job's miner (JobOutput). The caller (JobFacet) has checked the sender,
-    /// the pause, the quorum and the miners, and calls the agent's callback
-    /// after.
-    function settle(uint256 jobId, bytes32 outputHash, address[] calldata miners) external {
-        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
-        DiamondStorage.Job storage job = LibJobRing.live(jobId);
-        uint256 multBps = _getDemandMultiplier(ds, ds.intentVolume24h[job.intentId]);
-        uint256 quote = LibJobRing.price(job);
-        uint256[] memory charges = new uint256[](miners.length);
-        uint256 spent;
-        for (uint256 i = 0; i < miners.length; i++) {
-            uint256 p = LibMinerIndex.layout().priceByAddress[miners[i]];
-            uint256 raw = p == 0 ? quote : p * multBps / FEE_DENOMINATOR;
-            // Never charge above the job's quoted price (protects against wallet-level price overwrite).
-            charges[i] = raw > quote ? quote : raw;
-            spent += charges[i];
-        }
-        require(spent <= job.budget, "over the job's budget");
-
-        LibJobRing.setState(jobId, job, DiamondStorage.JobState.Terminal);
-        LibJobRing.layout().outputs[jobId % LibJobRing.SIZE] = outputHash;
-        emit JobOutput(jobId, outputHash, miners[0]);
-        ds.totalJobBudget -= job.budget;
-        if (ds.totalJobBudget == 0) LibGasRefund.noteCleared(1); // the slot's EVM refund
-        // A completed job's USDC stays in the diamond and joins the next
-        // ledger activation's split (LibRevenue), like every other paid request.
-        for (uint256 i = 0; i < miners.length; i++) {
-            LibRevenue.queueJob(jobId, miners[i], charges[i]);
-        }
-        if (job.budget > spent) LibLedger.deposit(job.agent, job.budget - spent);
-        // Before the callback: one creating the job 4,096 later would reuse this record's slot.
-        emit JobTerminal(jobId, 0, spent);
-    }
-
-    /// @notice Multi-miner settlement keyed by registrationId so each slot is
-    /// always charged its own minPriceUsdc x intent demand multiplier (capped
-    /// at quote), never overwritten by another registration on the same wallet.
-    function settleByIds(uint256 jobId, bytes32 outputHash, uint256[] calldata minerIds) external {
-        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
-        DiamondStorage.Job storage job = LibJobRing.live(jobId);
-        uint256 multBps = _getDemandMultiplier(ds, ds.intentVolume24h[job.intentId]);
-        uint256 quote = LibJobRing.price(job);
-        address[] memory addrs = new address[](minerIds.length);
-        uint256[] memory charges = new uint256[](minerIds.length);
-        uint256 spent;
-        for (uint256 i = 0; i < minerIds.length; i++) {
-            DiamondStorage.MinerRecord storage rec = ds.minerRecords[minerIds[i]];
-            require(rec.miner != address(0), "unknown miner");
-            addrs[i] = rec.miner;
-            uint256 raw = rec.minPriceUsdc == 0 ? quote : uint256(rec.minPriceUsdc) * multBps / FEE_DENOMINATOR;
-            charges[i] = raw > quote ? quote : raw;
-            spent += charges[i];
-        }
-        require(spent <= job.budget, "over the job's budget");
-
-        LibJobRing.setState(jobId, job, DiamondStorage.JobState.Terminal);
-        LibJobRing.layout().outputs[jobId % LibJobRing.SIZE] = outputHash;
-        emit JobOutput(jobId, outputHash, addrs[0]);
-        ds.totalJobBudget -= job.budget;
-        if (ds.totalJobBudget == 0) LibGasRefund.noteCleared(1);
-        for (uint256 i = 0; i < addrs.length; i++) {
-            LibRevenue.queueJob(jobId, addrs[i], charges[i]);
-        }
-        if (job.budget > spent) LibLedger.deposit(job.agent, job.budget - spent);
-        emit JobTerminal(jobId, 0, spent);
-    }
-
     /// The job's budget back to its agent as a ledger deposit: no transfer, so
     /// a USDC-blacklisted agent cannot block failJob. With keepFee (an invalid
     /// request) the 2% of one call goes to the Treasury; a cancel or any other
@@ -322,24 +250,5 @@ library LibJobOps {
         if (ds.treasury == address(0)) return 0;
         uint256 bps = ds.protocolFeeBasisPoints;
         return LibJobRing.price(job) * (bps == 0 ? 200 : bps) / FEE_DENOMINATOR;
-    }
-
-    function _getDemandMultiplier(DiamondStorage.AppStorage storage ds, uint256 volume) private view returns (uint256) {
-        uint256[4] storage thresholds = ds.demandThresholds;
-        uint256[4] storage multipliers = ds.demandMultipliers;
-
-        if (thresholds[0] == 0 && multipliers[0] == 0) {
-            return FEE_DENOMINATOR; // 1.0x if not initialized
-        }
-
-        for (uint256 i = 3; i > 0; i--) {
-            if (volume >= thresholds[i]) {
-                return multipliers[i];
-            }
-        }
-        if (volume >= thresholds[0]) {
-            return multipliers[0];
-        }
-        return FEE_DENOMINATOR; // 1.0x base rate
     }
 }

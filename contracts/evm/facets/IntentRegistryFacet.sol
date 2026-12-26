@@ -112,6 +112,7 @@ contract IntentRegistryFacet is IIntentEvents, IIntentRegistry {
         address          feeAddress,
         string  calldata wasmRunnableUrl
     ) external returns (uint256 registrationId) {
+        DiamondStorage.getStorage().sigNonces[msg.sender]++; // a held relayed signature can't redo this (audit L2)
         return LibEntityRegistryOps.registerWasm(msg.sender, wasmHash, wasmUrl, intent, feeAddress, wasmRunnableUrl);
     }
 
@@ -209,6 +210,7 @@ contract IntentRegistryFacet is IIntentEvents, IIntentRegistry {
      * Miner: this facet is not authoritative for miners — use MinerRegistryFacet.deregisterMiner.
      */
     function deregisterEntity(uint256 registrationId, uint8 entityType) external {
+        DiamondStorage.getStorage().sigNonces[msg.sender]++; // a held relayed signature can't undo this (audit L2)
         LibEntityRegistryOps.deregister(msg.sender, registrationId, entityType);
     }
 

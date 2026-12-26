@@ -183,6 +183,7 @@ library LibMinerRegistryOps {
         bytes32 intentId = keccak256(abi.encodePacked(miner, yamlHash, block.number));
 
         mapping(bytes32 => uint256) storage byIntentId = LibMinerIndex.layout().byIntentId;
+        delete byIntentId[ds.minerRecords[id].intentId]; // the record's previous key, if any
         require(byIntentId[intentId] == 0, "MinerRegistryFacet: duplicate intentId");
         byIntentId[intentId] = id;
 
@@ -214,6 +215,7 @@ library LibMinerRegistryOps {
         require(record.active, "MinerRegistryFacet: already deregistered");
 
         record.active = false;
+        delete LibMinerIndex.layout().byIntentId[record.intentId];
         DiamondStorage.getStorage().deregisteredIds.push(registrationId);
 
         emit MinerDeregistered(registrationId, miner);

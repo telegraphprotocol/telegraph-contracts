@@ -7,7 +7,7 @@ import "../libraries/LibLedgerUserOps.sol";
 import "../libraries/LibLedgerActivationOps.sol";
 import "../libraries/LibRootAttest.sol";
 import "../libraries/LibPause.sol";
-import "../libraries/LibGasRefund.sol";
+import "../libraries/LibGasRefundOps.sol";
 import "../libraries/LibDiamond.sol";
 
 /// @title LedgerFacet
@@ -122,7 +122,7 @@ contract LedgerFacet {
     function activateLedger(uint64 seq) external {
         uint256 startGas = gasleft();
         LibLedgerActivationOps.activate(seq, true);
-        LibGasRefund.refund(startGas); // the node key's gas, from the Gas Subsidy Pool
+        LibGasRefundOps.refund(startGas); // the node key's gas, from the Gas Subsidy Pool
     }
 
     /// @notice The guardian (the watcher's key) vetoes every pending root and
@@ -238,6 +238,8 @@ contract LedgerFacet {
             && !LibPause.layout().paused && (d == 0 || seq <= LibRootAttest.layout().verifiedThrough);
     }
 
+    /// @notice deposited and withdrawn are net of their common part (each
+    /// deposit rebases them), not lifetime figures; only the difference is meaningful.
     function ledgerTotals()
         external
         view

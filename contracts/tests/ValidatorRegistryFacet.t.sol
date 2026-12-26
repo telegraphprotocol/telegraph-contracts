@@ -99,6 +99,11 @@ contract ValidatorRegistryFacetTest is Test {
     bytes internal constant POPSIG_1 =
         hex"000000000000000000000000000000000770a0131915a7fcb6898fccba3c7c6dc3ea6a2a24661bfc338f21bfde29528ffcbcdb35bd9909a9c19b103790235b500000000000000000000000000000000006f3de956b4b33d7ad1e67e834e9750a3e4b620a59ba0f97b4dd3bebc9ca298a8e025e10cf5eee7e73a03294dfb5bb24";
 
+    // One throwaway test key (cmd/blspop), with a PoP for validator1 and for 0xAAA9.
+    bytes internal constant PUBKEY_X = hex"000000000000000000000000000000000922ec3c2dc9ca1d994f1ecb6e9e7cd302d8deb1ed16de345f13b6439ff9495f0a27b3213263bc33f5fee197ca4b38aa000000000000000000000000000000000c9e4304573fa5abe88715d504aa060431bcdf92e1b06dda6fba5281666ffa19c92c2825592286085ea4aa6bce8106f20000000000000000000000000000000002965afb9bfbe3b79d52ea561bdf75494f6711d6090f123a9fb4887b3fc17119d539b20fcfa0a7ec3b6f2f1c4760ce380000000000000000000000000000000004d9bf6949d05ed94bbff61dd287f4b2bf8a34d03533a254f3916a75d71a383465029f756c9c02f840185356cf14e1ba";
+    bytes internal constant POPSIG_X_AAA1 = hex"0000000000000000000000000000000009edafd4a5659edec13239b27541713c9bcc0700a01e53db6f3100d6c9d388669a85034fc9268c1d47016d233b14286300000000000000000000000000000000158dd637f96c57024abe0c3597f056c181c2fb020d31e39a3ea084158d844fc6d78969329974933d67aab558031f7389";
+    bytes internal constant POPSIG_X_AAA9 = hex"00000000000000000000000000000000042871507a852a3c7d6fce6c989e0be01a78cf0260939da12b12121e68f0abc2681903fcb419f7f606aca7c481bc387f000000000000000000000000000000001106fc0b901610380994ca3950831ff7b3b9a8330a681433342ede776a8bf71e2e6e1e5852f45b683f6c6e4fb506a334";
+
     function setUp() public {
         registry = new ValidatorRegistryHarness();
         machina = new SimpleERC20("Stake", "STK", 18);
@@ -410,7 +415,11 @@ contract ValidatorRegistryFacetTest is Test {
         (uint256 idx, bool found) = registry.indexOf(operator1);
         assertTrue(found);
         assertEq(idx, 0, "the seat keeps its bit");
-        assertTrue(registry.validatorSetId() != idBefore, "the set id follows its members");
+        // GHSA-gcx4/7wx8: same keys sign, so in-flight quorum signatures stay valid.
+        assertEq(registry.validatorSetId(), idBefore, "a handoff does not change the id mid-epoch");
+        vm.prank(address(registry));
+        registry.recomputeActiveSet();
+        assertTrue(registry.validatorSetId() != idBefore, "the id follows its members at the boundary");
 
         vm.prank(validator1);
         vm.expectRevert("not a registered manager");
@@ -922,5 +931,123 @@ contract ValidatorRegistryFacetTest is Test {
 
         assertFalse(registry.isActiveValidator(validator1), "zero stake must exclude them from the recompute");
         assertTrue(registry.isActiveValidator(address(0xD000000)), "the other active validator is unaffected");
+    }
+
+    /// Report 2026-12-23 (Juhan F-02 / Aghazie F2): a pending manager handoff must
+    /// not survive the validator's exit — the old nominee could accept into the NEW
+    /// stake on re-registration.
+    function test_staleHandoffClearedOnWithdraw() public {
+        address candidate = address(0xC11D);
+        // A second validator stays behind: the last active one cannot unbond.
+        registry.__fillDummyValidators(1, 100 ether);
+        machina.mint(validator1, 100 ether);
+        vm.startPrank(validator1);
+        machina.approve(address(registry), 100 ether);
+        registry.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
+        registry.proposeManager(candidate);
+        assertEq(registry.proposedManager(validator1), candidate);
+
+        registry.initiateUnbond();
+        vm.warp(block.timestamp + 21 days + 1);
+        registry.withdraw();
+        vm.stopPrank();
+        assertEq(registry.proposedManager(validator1), address(0), "the stale offer left with the validator");
+
+        // Re-registration clears defensively too; the old nominee gets nothing.
+        machina.mint(validator1, 100 ether);
+        vm.startPrank(validator1);
+        machina.approve(address(registry), 100 ether);
+        registry.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
+        vm.stopPrank();
+        vm.prank(candidate);
+        vm.expectRevert("no handoff offered to the caller");
+        registry.acceptManager(validator1);
+    }
+
+    /// GHSA-5fwc: one BLS key backs one seat; leaving frees it.
+    function test_blsKeyBacksOneSeat() public {
+        address other = address(0xAAA9);
+        registry.__fillDummyValidators(1, 100 ether);
+        machina.mint(validator1, 100 ether);
+        machina.mint(other, 200 ether);
+        vm.startPrank(validator1);
+        machina.approve(address(registry), 100 ether);
+        registry.registerValidatorProfile(operator1, PUBKEY_X, POPSIG_X_AAA1, 100 ether);
+        vm.stopPrank();
+
+        vm.startPrank(other);
+        machina.approve(address(registry), 200 ether);
+        vm.expectRevert("bls key in use");
+        registry.registerValidatorProfile(address(0xB0B9), PUBKEY_X, POPSIG_X_AAA9, 100 ether);
+        vm.stopPrank();
+
+        vm.startPrank(validator1);
+        registry.initiateUnbond();
+        vm.warp(block.timestamp + 21 days + 1);
+        registry.withdraw();
+        vm.stopPrank();
+        vm.prank(other);
+        registry.registerValidatorProfile(address(0xB0B9), PUBKEY_X, POPSIG_X_AAA9, 100 ether);
+        assertEq(keccak256(registry.pubkeyOf(other)), keccak256(PUBKEY_X));
+    }
+
+    /// GHSA-h8xr: an offer the new manager made before it had a profile (kept on
+    /// a diamond upgraded from before the leave-time clear) dies on acceptManager.
+    function test_acceptManagerClearsTheNewManagersOwnOffer() public {
+        address b = address(0xB2);
+        address c = address(0xC3);
+        registry.__fillDummyValidators(1, 100 ether);
+        machina.mint(validator1, 100 ether);
+        vm.startPrank(validator1);
+        machina.approve(address(registry), 100 ether);
+        registry.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
+        registry.proposeManager(b);
+        vm.stopPrank();
+        bytes32 base = keccak256("telegraph.validator.manager-handoff.v1");
+        vm.store(address(registry), keccak256(abi.encode(b, base)), bytes32(uint256(uint160(c))));
+        assertEq(registry.proposedManager(b), c);
+
+        vm.prank(b);
+        registry.acceptManager(validator1);
+        assertEq(registry.proposedManager(b), address(0));
+        vm.prank(c);
+        vm.expectRevert("no handoff offered to the caller");
+        registry.acceptManager(b);
+    }
+
+    /// GHSA-m7x2: a key is never one validator's manager and another's
+    /// operator, so _resolveManager (indexOf, isActiveValidator) is unambiguous.
+    function test_managerAndOperatorKeysStayDisjoint() public {
+        registry.__fillDummyValidators(1, 100 ether);
+        address dummyManager = address(0xD000000);
+        address dummyOperator = address(0xE000000);
+        machina.mint(validator1, 100 ether);
+        vm.startPrank(validator1);
+        machina.approve(address(registry), 100 ether);
+        vm.expectRevert("operator key is a manager");
+        registry.registerValidatorProfile(dummyManager, PUBKEY_1, POPSIG_1, 100 ether);
+        registry.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
+        vm.expectRevert("operator key is a manager");
+        registry.rotateOperatorKey(dummyManager);
+        registry.rotateOperatorKey(validator1); // its own manager key is fine
+        registry.rotateOperatorKey(operator1);
+        vm.stopPrank();
+
+        vm.prank(dummyOperator);
+        vm.expectRevert("manager key is an operator");
+        registry.registerValidatorProfile(address(0xF00D), PUBKEY_1, POPSIG_1, 100 ether);
+
+        vm.prank(dummyManager);
+        registry.proposeManager(operator1);
+        vm.prank(operator1);
+        vm.expectRevert("manager key is an operator");
+        registry.acceptManager(dummyManager);
+
+        // A validator's own operator may take its manager role.
+        vm.prank(validator1);
+        registry.proposeManager(operator1);
+        vm.prank(operator1);
+        registry.acceptManager(validator1);
+        assertEq(registry.__stakedMachinaOf(operator1), 100 ether);
     }
 }

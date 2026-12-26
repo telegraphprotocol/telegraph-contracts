@@ -2,6 +2,7 @@
 pragma solidity ^0.8.4;
 
 import "./DiamondStorage.sol";
+import "./LibProtocolFees.sol";
 import "./LibDiamond.sol";
 import "./LibIntentCatalog.sol";
 import "./LibMinerBond.sol";
@@ -78,6 +79,10 @@ library LibIntentProposalOps {
         uint256 returned;
         if (LibIntentCatalog.layout().keepBondOnReject) {
             LibMinerBond.layout().total -= bond;
+            // The forfeited bond is the treasury's: accrue it, or it strands out of
+            // protocolFeesOwed and counts as unobligated free USDC that ledger
+            // activations spend as x402 credits (report 2026-12-23, Juhan F-03 / Aghazie F3).
+            LibProtocolFees.accrue(bond);
         } else {
             _returnBond(proposer, bond);
             returned = bond;

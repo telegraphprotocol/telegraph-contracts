@@ -4,6 +4,7 @@ pragma solidity ^0.8.4;
 import "../libraries/LibDiamond.sol";
 import "../libraries/DiamondStorage.sol";
 import "../libraries/LibGasRefund.sol";
+import "../libraries/LibPause.sol";
 import "../libraries/LibBounds.sol";
 
 contract PricingFacet {
@@ -97,9 +98,10 @@ contract PricingFacet {
     /// @notice Push rolling 24h request volumes per intent (demand-based pricing).
     /// @dev Gated on the dedicated volumeOracle so the Node can call it every epoch
     /// without the owner.
-    /// Each intent at most once a call: a volume written and put back in the
-    /// same call is gas the EVM hands back (EIP-2200), which the pool would pay
-    /// again.
+    /// Each intent at most once per transaction: the transient mark lasts the
+    /// whole transaction (audit 2026-12-23 F-01 — clearing it per call let one
+    /// transaction earn the EIP-2200 rebate over and over), and a caller with
+    /// code is not refunded (LibGasRefund).
     function setIntentVolumes(
         bytes32[] calldata intentIds,
         uint256[] calldata volumes
@@ -108,6 +110,8 @@ contract PricingFacet {
         DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
         require(msg.sender == ds.volumeOracle, "not volume oracle");
         require(intentIds.length == volumes.length, "array length mismatch");
+        require(intentIds.length > 0, "empty batch");
+        LibPause.whenNotPaused();
 
         uint256 cleared;
         for (uint256 i = 0; i < intentIds.length; i++) {
@@ -121,13 +125,6 @@ contract PricingFacet {
             if (volumes[i] == 0 && ds.intentVolume24h[intentIds[i]] != 0) cleared++;
             ds.intentVolume24h[intentIds[i]] = volumes[i];
             emit IntentVolumeUpdated(intentIds[i], volumes[i]);
-        }
-        // The marks last the whole transaction: clear them for a later call.
-        for (uint256 i = 0; i < intentIds.length; i++) {
-            bytes32 seen = keccak256(abi.encode(VOLUME_SEEN, intentIds[i]));
-            assembly ("memory-safe") {
-                tstore(seen, 0)
-            }
         }
         LibGasRefund.noteCleared(cleared);
         // The node key's gas, from the Gas Subsidy Pool (only when the volume

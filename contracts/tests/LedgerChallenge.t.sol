@@ -783,7 +783,9 @@ contract LedgerChallengeTest is LedgerChallengeBase {
         t[1][0] = LedgerTree.Node(keccak256(odd), 3, 0);
         LedgerTree.rebuild(t, 1);
         uint64 seq = _submitHeader(LedgerTree.header(t, 4, 0, _now()));
-        vm.expectRevert("ledger: invalid proof");
+        // A malformed node preimage cannot run the tag-specific proofs, so the sum
+        // challenge HALTS the root instead of reverting (report 2026-12-23, Aghazie F1).
+        _expectHalt(seq, LibLedger.KIND_SUM, address(0));
         C.challengeSum(seq, 0, 1, odd, 3, 0, LedgerTree.path(t, 1, 0));
     }
 
@@ -793,20 +795,33 @@ contract LedgerChallengeTest is LedgerChallengeBase {
         lv[0] = LedgerTree.Node(keccak256(odd), 1, 0);
         lv[1] = LedgerTree.Node(LibLedgerProof.leafHash(bob, 1, 0), 1, 0);
         T memory r = _rootOf(lv, 2);
-        vm.expectRevert("ledger: invalid proof");
+        _expectHalt(r.seq, LibLedger.KIND_SUM, address(0));
         C.challengeSum(r.seq, 0, 0, odd, 1, 0, LedgerTree.path(r.L, 0, 0));
+    }
+
+    /// Report 2026-12-23 (Aghazie F1): a well-sized leaf with a flipped domain tag
+    /// (0x02) used to be unchallengeable — every proof reverted "invalid proof" and
+    /// the root activated. challengeSum now halts on the bad tag itself.
+    function test_sum_wrongDomainTag_halts() public {
+        LedgerTree.Node[] memory lv = new LedgerTree.Node[](2);
+        bytes memory evil = abi.encodePacked(bytes1(0x02), alice, uint64(50e6), uint64(0)); // 37 bytes, tag 0x02
+        lv[0] = LedgerTree.Node(keccak256(evil), 50e6, 0);
+        lv[1] = LedgerTree.Node(LibLedgerProof.leafHash(bob, 1, 0), 1, 0);
+        T memory r = _rootOf(lv, 2);
+        _expectHalt(r.seq, LibLedger.KIND_SUM, address(0));
+        C.challengeSum(r.seq, 0, 0, evil, 50e6, 0, LedgerTree.path(r.L, 0, 0));
     }
 
     // ── LibLedgerOps boundaries the challenge tests lean on ──────────────────
 
-    /// The largest epoch id submitEpoch takes is accepted: its mark (id + 1) fits the node's uint32 (audit N3).
+    /// The largest epoch id submitEpoch takes is accepted: the next one plus the skip bound.
     function test_accept_epochIdAtTheLimit() public {
         LibLedger.Header memory h;
         h.cutoff = uint32(_now());
         bytes32 psr = LibEntitlement.protocolStateRoot(_emptyRoots());
         vm.prank(keeper);
-        SettlementFacet(diamond).submitEpoch(type(uint32).max - 1, psr, hex"", 0, 0, h);
-        assertEq(L.ledgerRoot(1).epochId, type(uint32).max - 1);
+        SettlementFacet(diamond).submitEpoch(LibSettlementOps.MAX_EPOCH_SKIP, psr, hex"", 0, 0, h);
+        assertEq(L.ledgerRoot(1).epochId, LibSettlementOps.MAX_EPOCH_SKIP);
     }
 
     /// A credit below the newer active root's refuses the strict path with its reason.

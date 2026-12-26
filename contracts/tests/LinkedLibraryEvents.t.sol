@@ -30,6 +30,7 @@ import "../evm/libraries/LibLedgerActivationOps.sol";
 import "../evm/libraries/LibLedgerUserOps.sol";
 import "../evm/libraries/LibParamsOps.sol";
 import "../evm/libraries/LibJobOps.sol";
+import "../evm/libraries/LibJobSettleOps.sol";
 import "../evm/libraries/LibSettlementOps.sol";
 import "../evm/facets/JobFacet.sol";
 import "../evm/facets/LedgerFacet.sol";
@@ -147,6 +148,9 @@ contract LinkedLibraryEventsTest is Test {
         assertEq(IERC8183Job.JobCancelled.selector, LibJobOps.JobCancelled.selector);
         assertEq(IERC8183Job.JobFailed.selector, LibJobOps.JobFailed.selector);
         assertEq(JobFacet.JobCallbackFailed.selector, LibJobOps.JobCallbackFailed.selector);
+        assertEq(IERC8183Job.JobTerminal.selector, LibJobSettleOps.JobTerminal.selector);
+        assertEq(IERC8183Job.JobOutput.selector, LibJobSettleOps.JobOutput.selector);
+        assertEq(JobFacet.JobCallbackFailed.selector, LibJobSettleOps.JobCallbackFailed.selector);
     }
 
     function test_epochSettlementEvents() public pure {

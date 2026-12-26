@@ -185,7 +185,7 @@ scripts/mainnet/verify-deployment.sh deployments/$NET.json "$RPC"
 ```bash
 cast call "$DIAMOND" 'ledgerGuardian()(address)' --rpc-url "$RPC"
 ```
-- You see `LEDGER_GUARDIAN`. If not: `cast send "$DIAMOND" 'setLedgerGuardian(address)' $LEDGER_GUARDIAN --private-key "$PRIVATE_KEY" --rpc-url "$RPC"` now (after D11 it is a Safe transaction).
+- You see `LEDGER_GUARDIAN`. If not: `cast send "$DIAMOND" 'setLedgerGuardian(address)' $LEDGER_GUARDIAN --account deployer-$NET --rpc-url "$RPC"` now (after D11 it is a Safe transaction).
 
 **D9. Gas Subsidy Pool.** It pays the node key back for settlement gas. From any wallet (the Treasury Safe in its UI, or):
 ```bash
@@ -200,7 +200,7 @@ cast call "$DIAMOND" 'gasSubsidyPoolBalance()(uint256)' --rpc-url "$RPC"
 
 **D11. Hand the owner to the Safe.**
 ```bash
-cast send "$DIAMOND" 'transferOwnership(address)' $OWNER_SAFE --private-key "$PRIVATE_KEY" --rpc-url "$RPC"
+cast send "$DIAMOND" 'transferOwnership(address)' $OWNER_SAFE --account deployer-$NET --rpc-url "$RPC"
 cast call "$DIAMOND" 'pendingOwner()(address)' --rpc-url "$RPC"
 ```
 - You see `pendingOwner()` = `OWNER_SAFE`. The deployer is still the owner until the Safe accepts.

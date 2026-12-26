@@ -133,13 +133,14 @@ library LibIntentCatalog {
 
     /// `intent`'s own kind if set, else its longest registered "_"-prefix's,
     /// 0 for none. The walk is from the full name down, so the first hit is the longest.
+    /// A trailing "_" is skipped: a prefix needs a non-empty suffix, as in extends.
     function kindOf(string calldata intent) internal view returns (uint8) {
         bytes calldata b = bytes(intent);
         Layout storage l = layout();
         uint8 own = l.intentKinds[keccak256(b)];
         if (own != 0) return own;
         for (uint256 i = b.length; i > 1; i--) {
-            if (b[i - 1] == "_") {
+            if (i < b.length && b[i - 1] == "_") {
                 uint8 k = l.prefixes[keccak256(b[:i - 1])].kind;
                 if (k != 0) return k;
             }
@@ -212,14 +213,18 @@ library LibIntentCatalog {
         if (kind == KIND_JUDGMENT) return keccak256(abi.encode("judgment", _norm(bytes(description), true)));
         uint256 n = spec.questionKeys.length;
         bytes32[] memory h = new bytes32[](n);
+        uint256 m;
         for (uint256 i = 0; i < n; i++) {
             bytes32 v = _norm(bytes(spec.questionKeys[i]), true);
-            uint256 j = i;
-            while (j > 0 && h[j - 1] > v) {
-                h[j] = h[j - 1];
-                j--;
-            }
+            uint256 j = m;
+            while (j > 0 && h[j - 1] > v) j--;
+            if (j > 0 && h[j - 1] == v) continue; // a set: a repeated key counts once
+            for (uint256 k = m; k > j; k--) h[k] = h[k - 1];
             h[j] = v;
+            m++;
+        }
+        assembly {
+            mstore(h, m)
         }
         return keccak256(
             abi.encode(

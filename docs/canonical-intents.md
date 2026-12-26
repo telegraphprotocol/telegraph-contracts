@@ -23,7 +23,17 @@ storage `LibIntentCatalog`) has two kinds of entry:
   under an existing prefix with `registerIntent` (no approval; a bond held while
   the intent exists), or propose one (`proposeIntent`, with a small bond) for the
   admin to approve, possibly edited, or reject. Only registered and approved
-  intents are canonical. New prefixes stay admin-only.
+  intents are canonical. New prefixes stay admin-only. A name the admin removed
+  (`removeIntent`) cannot be registered again (`IntentCatalog: removed by governance`)
+  until the admin adds it back; a name its creator retired can. On a diamond upgraded
+  from before this rule, a name its creator retired before the upgrade stays blocked
+  until the admin adds it back. A suspended intent cannot be retired
+  (`IntentCatalog: suspended`). A name the admin removed
+  (`removeIntent`) cannot be registered again (`IntentCatalog: removed by governance`)
+  until the admin adds it back; a name its creator retired can. On a diamond upgraded
+  from before this rule, a name its creator retired before the upgrade stays blocked
+  until the admin adds it back. A suspended intent cannot be retired
+  (`IntentCatalog: suspended`).
 
 A fresh deployment seeds the names below, plus four appended in 2026-12 (`CRYPTO_YIELD_RATE`, `DNS_RECORD_LOOKUP`, `LOAN_INTEREST_RATE_QUOTE`, `TOKEN_TOTAL_SUPPLY_VERIFY`, deterministic), as **prefixes** (each needs a kind in
 `GenesisIntents.kinds()`; the deploy refuses to run while any is missing) and no

@@ -24,6 +24,9 @@ contract TreasuryFacet {
         DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
         require(amount > 0, "zero fee");
         require(ds.usdcToken != address(0), "USDC not set");
+        // Without a treasury the USDC would land here with no accounting at all —
+        // neither owed nor reserved (report 2026-12-23, Juhan F-03).
+        require(ds.treasury != address(0), "treasury not set");
 
         IERC20 usdc = IERC20(ds.usdcToken);
         usdc.safeTransferFrom(msg.sender, address(this), amount);

@@ -37,6 +37,11 @@ import "../interfaces/OnChainData.sol";
  *   integers[1] = prompt_tokens
  */
 contract AllSubnetsCallbackContract is ISubnetReceiverContract {
+    address public immutable telegraph;
+
+    constructor(address diamond) {
+        telegraph = diamond;
+    }
 
     // ── Request-to-subnet routing ────────────────────────────────────────────
     // The Diamond calls subnetMessage(requestId, ...) not subnetMessage(subnetId, ...).
@@ -84,6 +89,7 @@ contract AllSubnetsCallbackContract is ISubnetReceiverContract {
         OnChainData calldata response,
         string calldata errorMessage
     ) external override {
+        require(msg.sender == telegraph, "not telegraph");
         uint256 subnetId = requestSubnet[id];
 
         if (!success) {

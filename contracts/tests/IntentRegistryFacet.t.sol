@@ -777,14 +777,45 @@ contract IntentRegistryFacetTest is Test, IIntentEvents {
         assertEq(facet.metaTxNonce(author), 1, "an accepted signature consumes exactly one nonce");
     }
 
-    /// The msg.sender path must behave exactly as before -- this change adds an
-    /// entry point, it does not migrate anyone off the old one.
+    /// The msg.sender path registers the same record, and — since report
+    /// 2026-12-23 (Juhan minor) — it consumes the author's nonce, so a held
+    /// relayed signature cannot be replayed after a direct registration.
     function test_RegisterWasm_DirectPathUnchanged() public {
         uint256 id = _wasmAuthorRegister();
         (address author, , , , , bool active, , , ) = facet.getWasm(id);
         assertEq(author, wasmUser, "the direct caller still owns its registration");
         assertTrue(active);
-        assertEq(facet.metaTxNonce(wasmUser), 0, "the direct path consumes no nonce");
+        assertEq(facet.metaTxNonce(wasmUser), 1, "the direct path consumes the nonce");
+    }
+
+    /// GHSA-gr27: a direct deregisterEntity consumes the nonce, so a held
+    /// DeregisterEntity signature for another record cannot be used later.
+    function test_DeregisterEntity_DirectPathKillsHeldSignature() public {
+        address author = vm.addr(AUTHOR_PK);
+        uint256 deadline = block.timestamp + 1 hours;
+        vm.startPrank(relayer);
+        uint256 id1 = facet.registerWasmFor(author, WASM_HASH_1, "ipfs://QmWasm1", WASM_INTENT, WASM_FEE, WASM_RUNNABLE_URL,
+            type(uint256).max, deadline, _signWasm(AUTHOR_PK, WASM_HASH_1, "ipfs://QmWasm1", WASM_INTENT, WASM_FEE, WASM_RUNNABLE_URL, 0, deadline));
+        uint256 id2 = facet.registerWasmFor(author, WASM_HASH_2, "ipfs://QmWasm2", WASM_INTENT, WASM_FEE, WASM_RUNNABLE_URL,
+            type(uint256).max, deadline, _signWasm(AUTHOR_PK, WASM_HASH_2, "ipfs://QmWasm2", WASM_INTENT, WASM_FEE, WASM_RUNNABLE_URL, 1, deadline));
+        vm.stopPrank();
+
+        bytes32 domain = keccak256(abi.encode(
+            keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+            keccak256("Telegraph"), keccak256("1"), block.chainid, diamond
+        ));
+        bytes32 structHash = keccak256(abi.encode(
+            keccak256("DeregisterEntity(address principal,uint256 registrationId,uint8 entityType,uint256 nonce,uint256 deadline)"),
+            author, id1, ENTITY_WASM_AUTHOR, uint256(2), deadline
+        ));
+        (uint8 v, bytes32 r, bytes32 sPart) = vm.sign(AUTHOR_PK, keccak256(abi.encodePacked("\x19\x01", domain, structHash)));
+
+        vm.prank(author);
+        facet.deregisterEntity(id2, ENTITY_WASM_AUTHOR);
+
+        vm.prank(relayer);
+        vm.expectRevert("LibMetaTx: bad signature");
+        facet.deregisterEntityFor(author, id1, ENTITY_WASM_AUTHOR, deadline, abi.encodePacked(r, sPart, v));
     }
 
     // ---- Relayed MINER registration -----------------------------------------

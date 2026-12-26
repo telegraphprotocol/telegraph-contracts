@@ -114,4 +114,72 @@ contract IntentHijackTest is AdvBase {
         IntentCatalogFacet(diamond).retireIntent(NAME);
         assertFalse(MinerRegistryFacet(diamond).isCanonicalIntent(NAME));
     }
+
+    /// GHSA-c398 and others: a governance removal sticks until the admin adds the name again.
+    function test_removedIntentCannotBeReRegistered() public {
+        _adminAdds();
+        vm.prank(owner);
+        MinerRegistryFacet(diamond).removeIntent(NAME);
+        LibIntentCatalog.Spec memory junk = _fxEurSpec();
+        junk.questionKeys[0] = "JUNK";
+        vm.prank(attacker);
+        vm.expectRevert("IntentCatalog: removed by governance");
+        IntentCatalogFacet(diamond).registerIntent(NAME, "junk", junk);
+
+        _adminAdds();
+        assertTrue(MinerRegistryFacet(diamond).isCanonicalIntent(NAME));
+        vm.prank(owner);
+        MinerRegistryFacet(diamond).removeIntent(NAME);
+        _adminAdds();
+        assertTrue(MinerRegistryFacet(diamond).isCanonicalIntent(NAME));
+    }
+
+    /// GHSA-hjj7: retire+register in one go would lift a suspension.
+    function test_suspendedIntentCannotBeRetired() public {
+        _squat();
+        vm.prank(owner);
+        IntentCatalogFacet(diamond).suspendIntent(NAME);
+        vm.prank(attacker);
+        vm.expectRevert("IntentCatalog: suspended");
+        IntentCatalogFacet(diamond).retireIntent(NAME);
+    }
+
+    /// GHSA-xrjw / GHSA-hv5r: "<prefix>_" has no suffix, so it is not under the prefix (same rule as extends).
+    function test_trailingUnderscoreIsNotUnderThePrefix() public {
+        assertEq(MinerRegistryFacet(diamond).intentKind("FX_NOW_"), 0);
+        assertTrue(MinerRegistryFacet(diamond).intentKind(NAME) != 0);
+        LibIntentCatalog.Spec memory junk = _fxEurSpec();
+        junk.questionKeys[0] = "JUNK";
+        vm.prank(attacker);
+        vm.expectRevert("IntentCatalog: no registered prefix");
+        IntentCatalogFacet(diamond).registerIntent("FX_NOW_", "junk", junk);
+    }
+
+    /// GHSA-3c7q: the keys are a set, so a repeated key cannot dodge the duplicate-spec check.
+    function test_repeatedQuestionKeyIsRefused() public {
+        _adminAdds();
+        LibIntentCatalog.Spec memory dup = _fxEurSpec();
+        dup.questionKeys = new string[](2);
+        dup.questionKeys[0] = "EUR";
+        dup.questionKeys[1] = "eur";
+        assertEq(
+            IntentCatalogFacet(diamond).specFingerprint("FX_NOW_EURO", "junk", dup),
+            IntentCatalogFacet(diamond).specFingerprint(NAME, REAL, _fxEurSpec()),
+            "a repeated key counts once"
+        );
+        vm.prank(attacker);
+        vm.expectRevert("IntentCatalog: duplicate spec");
+        IntentCatalogFacet(diamond).registerIntent("FX_NOW_EURO", "junk", dup);
+    }
+
+    /// A stored intent with repeated keys still lands and re-indexes: the admin path never reverts on them.
+    function test_adminCanStoreRepeatedQuestionKeys() public {
+        LibIntentCatalog.Spec memory dup = _fxEurSpec();
+        dup.questionKeys = new string[](2);
+        dup.questionKeys[0] = "EUR";
+        dup.questionKeys[1] = "eur";
+        vm.prank(owner);
+        IntentCatalogFacet(diamond).addIntent(NAME, REAL, dup);
+        assertTrue(MinerRegistryFacet(diamond).intentKind(NAME) != 0);
+    }
 }

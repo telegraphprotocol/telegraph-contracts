@@ -2,9 +2,11 @@
 pragma solidity ^0.8.4;
 
 import "./LibParams.sol";
+import "./LibValidatorHandoffOps.sol";
 import "./DiamondStorage.sol";
 import "./LibBLSOps.sol";
 import "./LibValidatorSeat.sol";
+import "./LibObligations.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 
@@ -46,6 +48,7 @@ library LibValidatorSetOps {
         external
     {
         DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        LibValidatorHandoffOps.clear(msg.sender); // a stale offer never survives a re-registration
         // Closed: only a manager the owner approved by name (approveValidatorSeat), once.
         LibValidatorSeat.Layout storage seat = LibValidatorSeat.layout();
         require(ds.validatorRegistrationOpen || seat.approved[msg.sender], "validator registration is closed");
@@ -64,6 +67,9 @@ library LibValidatorSetOps {
         require(ds.pendingUnbonds[msg.sender].amount == 0, "settle pending unbond before re-registering");
         require(operatorKey != address(0), "zero operator");
         require(ds.operatorToManager[operatorKey] == address(0), "operator key already bound");
+        // Keys are one role each across validators, or _resolveManager is ambiguous (GHSA-m7x2).
+        require(ds.validatorsByManager[operatorKey].managerKey == address(0), "operator key is a manager");
+        require(ds.operatorToManager[msg.sender] == address(0), "manager key is an operator");
         require(blsPubkey.length == BLS.G2_BYTES, "bad pubkey length");
 
         // Full list: evict the lowest-staked profile (refunding its stake)
@@ -91,6 +97,7 @@ library LibValidatorSetOps {
         // all-zero signature "proves possession" of nothing.
         bytes32 popMessage = keccak256(abi.encodePacked(msg.sender));
         require(LibBLSOps.verifyPoP(popSig, popMessage, blsPubkey), "invalid proof of possession");
+        LibValidatorHandoffOps.claimKey(blsPubkey);
 
         // Real stake, pulled from the external MachinaToken contract
         // (ds.machinaToken, set via AdminFacet.setMachina), not the
@@ -175,6 +182,8 @@ library LibValidatorSetOps {
         // cancelUnbond in the meantime (audit 2026-09-15's original
         // concern, closed there instead of here).
 
+        LibValidatorHandoffOps.clear(evicted);
+        LibObligations.addEvictedUnbond(ds.pendingUnbonds[evicted].amount);
         delete ds.operatorToManager[ds.validatorsByManager[evicted].operatorKey];
         delete ds.validatorsByManager[evicted];
 

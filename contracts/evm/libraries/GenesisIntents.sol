@@ -226,7 +226,7 @@ library GenesisIntents {
         k[23] = 3; // FINANCIAL_DATA (judgment until it has a spec; was 2)
         k[24] = 1; // CURRENCY_EXCHANGE
         k[25] = 2; // URL_SCAN
-        k[26] = 2; // CVE_LOOKUP
+        k[26] = 1; // CVE_LOOKUP (deterministic: CVSS is a number; Ahmad's cvssKind=1 owner tx on Sepolia, 22 Dec)
         k[27] = 1; // SSL_VERIFICATION
         k[28] = 3; // FRAUD_DETECTION
         k[29] = 3; // IP_GEOLOCATION (judgment until it has a spec; was 1)

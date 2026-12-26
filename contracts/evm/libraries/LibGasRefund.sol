@@ -109,6 +109,7 @@ library LibGasRefund {
     function refund(uint256 startGas) internal {
         DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
         if (msg.sender != ds.settlementOracle || msg.sender == address(0)) return;
+        if (msg.sender.code.length != 0) return; // a batching contract would be paid the base tx cost per call
         uint256 price = tx.gasprice;
         uint256 cap = layout().maxGasPrice;
         if (price > cap) price = cap;

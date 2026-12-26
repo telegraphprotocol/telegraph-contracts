@@ -141,6 +141,7 @@ library BLS {
         require(aggSig.length == G1_BYTES, "BLS: bad signature length");
         require(!isIdentity(aggSig), "BLS: identity signature rejected");
         bytes memory aggPubkey = aggregatePubkeys(pubkeys);
+        require(!isIdentity(aggPubkey), "BLS: identity aggregate pubkey");
         bytes memory h = hashToG1(message, DST);
         return _pairingCheckTwo(aggSig, G2_GENERATOR_NEGATED, h, aggPubkey);
     }

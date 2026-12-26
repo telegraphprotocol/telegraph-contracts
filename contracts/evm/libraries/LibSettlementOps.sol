@@ -27,6 +27,10 @@ library LibSettlementOps {
     /// v2 E.4). Must equal pkg/crypto/bls.ProtocolVersion.
     uint256 internal constant PROTOCOL_VERSION = 2;
 
+    /// How far past nextEpochToSettle an epoch id may be; a far id would
+    /// strand the node's counter for good (Talha's audit finding 9).
+    uint256 internal constant MAX_EPOCH_SKIP = 4096;
+
     struct Header {
         bytes32 parentBlockHash;
         bytes32 chainedHash;
@@ -71,6 +75,7 @@ library LibSettlementOps {
         // Audit 2026-07-30 C-01: this decides who may claim the epoch's
         // revenue. See _enforceCanSubmitEpoch.
         _enforceCanSubmitEpoch(ds);
+        require(epochId <= ds.lastSettledEpoch + MAX_EPOCH_SKIP, "epoch id too far ahead");
         LibSettlementPace.Layout storage pace = LibSettlementPace.layout();
         require(
             pace.lastAcceptedAt == 0 || block.timestamp >= uint256(pace.lastAcceptedAt) + pace.minSpacing,

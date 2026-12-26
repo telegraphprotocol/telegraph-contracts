@@ -39,4 +39,20 @@ contract RescueValidatorStakeTest is Test {
         h.withdraw();
         assertEq(machina.balanceOf(validator), 7 ether, "validator gets the whole stake back");
     }
+
+    /// GHSA-5w4g: an evicted validator's unbond claim stays owed until withdrawn.
+    function test_EvictedUnbondStaysOwed() public {
+        vm.prank(validator);
+        h.initiateUnbond();
+        h.__evictLowestStaked(1 ether);
+        assertEq(h.rescuableBalance(address(machina)), 5 ether, "the evicted claim is still owed");
+        vm.expectRevert("exceeds unobligated balance");
+        h.rescueERC20(address(machina), address(this), 5 ether + 1);
+
+        vm.warp(block.timestamp + 21 days);
+        vm.prank(validator);
+        h.withdraw();
+        assertEq(machina.balanceOf(validator), 7 ether);
+        assertEq(h.rescuableBalance(address(machina)), 5 ether);
+    }
 }

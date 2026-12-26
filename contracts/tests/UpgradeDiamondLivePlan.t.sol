@@ -93,7 +93,7 @@ contract UpgradeDiamondLivePlanTest is Test {
         }
     }
 
-    function test_livePlanReplacesEverythingAndRemovesOnlySetPaused() public {
+    function test_livePlanReplacesAndRemovesOnlyDeclared() public {
         address d = address(_snapshot());
         (UpgradeDiamond.Want[] memory want, IDiamondCut.FacetCut[][] memory cuts) = h.plan(d, false);
         _checkLivePlan(want, cuts);
@@ -261,11 +261,15 @@ contract UpgradeDiamondLivePlanTest is Test {
     function _checkLivePlan(UpgradeDiamond.Want[] memory want, IDiamondCut.FacetCut[][] memory cuts) internal {
         assertEq(cuts.length, 3);
         _index(cuts);
-        // Every live selector is Replaced, onto the facet that wants it; only setPaused is Removed.
+        // Every live selector is Replaced onto the facet that wants it, except the ones the script
+        // declares as Removed (setPaused split; the V2 resolveJob(address[]) / resolveJobMessage
+        // (address[]) swaps for the V3 uint256[] forms, #511).
         for (uint256 i = 0; i < liveSels.length; i++) {
             bytes4 s = liveSels[i];
-            if (s == SET_PAUSED) {
-                assertEq(act[s], uint256(IDiamondCut.FacetCutAction.Remove) + 1, "setPaused not Removed");
+            bool declaredRemoved;
+            for (uint256 r = 0; r < h.removed().length && !declaredRemoved; r++) declaredRemoved = h.removed()[r] == s;
+            if (declaredRemoved) {
+                assertEq(act[s], uint256(IDiamondCut.FacetCutAction.Remove) + 1, vm.toString(abi.encodePacked(s)));
                 continue;
             }
             assertEq(act[s], uint256(IDiamondCut.FacetCutAction.Replace) + 1, vm.toString(abi.encodePacked(s)));
@@ -315,11 +319,15 @@ contract UpgradeDiamondLivePlanTest is Test {
         for (uint256 g = 0; g < cuts.length; g++) {
             for (uint256 i = 0; i < cuts[g].length; i++) {
                 IDiamondCut.FacetCut memory c = cuts[g][i];
-                assertTrue(
-                    c.action != IDiamondCut.FacetCutAction.Remove
-                        || (c.functionSelectors.length == 1 && c.functionSelectors[0] == SET_PAUSED),
-                    "a Remove in the plan"
-                );
+                if (c.action == IDiamondCut.FacetCutAction.Remove) {
+                    // Every selector a Remove drops must be one the script itself declares (#269/#278
+                    // history, the setPaused split, the V3 resolveJob swaps) — never anything else.
+                    for (uint256 j = 0; j < c.functionSelectors.length; j++) {
+                        bool declared;
+                        for (uint256 r = 0; r < h.removed().length && !declared; r++) declared = h.removed()[r] == c.functionSelectors[j];
+                        assertTrue(declared, "a Remove the script does not declare");
+                    }
+                }
                 for (uint256 j = 0; j < c.functionSelectors.length; j++) {
                     bytes4 s = c.functionSelectors[j];
                     assertEq(act[s], 0, "selector planned twice");

@@ -153,8 +153,9 @@ library LibLedger {
 
     /// A root waits `delay_` and blocks come at least `spacing` apart, so at
     /// most delay_ / spacing + 1 wait at once: delay_ <= 15 x spacing keeps the
-    /// 16-slot ring from filling (accept would refuse every block). Test chains
-    /// (no spacing there) are exempt.
+    /// ring from filling on time alone, but roots the watcher has not approved
+    /// can still fill all 16 slots (accept then refuses every block). Test
+    /// chains (no spacing there) are exempt.
     function requireRingFits(uint256 delay_, uint256 spacing) internal view {
         require(
             delay_ <= (RING - 1) * spacing || block.chainid == 31337 || block.chainid == 11155111
@@ -225,7 +226,9 @@ library LibLedger {
     /// Adds `amount` to `b`'s deposits: a deposit, or a job refund (no transfer).
     function deposit(address b, uint256 amount) internal {
         Layout storage l = layout();
-        // totalDeposited bounds every account's deposited.
+        // Readers use only the difference: rebasing caps what escrow holds, not lifetime flow (GHSA-wvmv).
+        uint64 m = l.totalWithdrawn < l.totalDeposited ? l.totalWithdrawn : l.totalDeposited;
+        (l.totalDeposited, l.totalWithdrawn) = (l.totalDeposited - m, l.totalWithdrawn - m);
         require(uint256(l.totalDeposited) + amount <= type(uint64).max, "ledger: amount too large");
         l.totalDeposited += uint64(amount);
         l.accounts[b].deposited += uint64(amount);

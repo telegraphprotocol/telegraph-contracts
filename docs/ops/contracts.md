@@ -252,6 +252,8 @@ Each item: what it is, expected value per network, the command that sets it, and
 - **Mainnet:** Non-zero and its own Clef account. DeployProd refuses a live deploy without it (`DeployProd.s.sol:381`).
 - **Set:** At deploy: `LEDGER_GUARDIAN=<watcher address>`. Later: `cast send "$DIAMOND" "setLedgerGuardian(address)" "$WATCHER" "${OWN[@]}"` (`LedgerFacet.sol:137`).
 - **Verify:** `cast call "$DIAMOND" "ledgerGuardian()(address)" "${RD[@]}"`
+- **Roots stop going live:** Roots wait for the watcher's `attestRootsThrough`, and the ring holds 16. First check that the watcher is running and read its alert. Set your own alert at 4 and at 8 roots waiting (`rootsVerifiedThrough()` against the newest sequence); the watcher does not raise it. At 12 the owner reviews the waiting roots and decides on `approveRootsThrough(seq)`, sent by someone other than the watcher operator; then activation goes on. After a watcher halt, do not unpause until the cause is known.
+- **Roots stop going live:** Roots wait for the watcher's `attestRootsThrough`, and the ring holds 16. First check that the watcher is running and read its alert. Set your own alert at 4 and at 8 roots waiting (`rootsVerifiedThrough()` against the newest sequence); the watcher does not raise it. At 12 the owner reviews the waiting roots and decides on `approveRootsThrough(seq)`, sent by someone other than the watcher operator; then activation goes on. After a watcher halt, do not unpause until the cause is known.
 - **Dashboard:** row `C06` turns green.
 
 <a id="c07"></a>
@@ -607,7 +609,7 @@ Values here are product decisions. Where Ahmad has not confirmed a value for mai
 <a id="c50"></a>
 #### C50: Ledger charge cap is on
 
-- **What:** `ledgerTotals()` returns (deposited, withdrawn, x402Applied, escrowLiability, chargeCap). The cap is the most all agents together can be charged in one root, counted from the newest root below it that is not vetoed (AE-1); 0 means off. Without it a stolen node key can charge without bound (`guard.go:294-298`).
+- **What:** `ledgerTotals()` returns (deposited, withdrawn, x402Applied, escrowLiability, chargeCap). deposited and withdrawn are rebased by their common part on each deposit, so only their difference means anything (GHSA-wvmv). deposited and withdrawn are rebased by their common part on each deposit, so only their difference means anything (GHSA-wvmv). The cap is the most all agents together can be charged in one root, counted from the newest root below it that is not vetoed (AE-1); 0 means off. Without it a stolen node key can charge without bound (`guard.go:294-298`).
 - **Testnet:** Greater than 0. Live today: 0 (finding F1; DeployProd lets a test chain skip it). value: Ahmad to set.
 - **Mainnet:** Greater than 0, required. value: Ahmad to set. The node refuses to start on mainnet with 0.
 - **Set:** At deploy: `LEDGER_CHARGE_CAP_USDC=<micro-USDC>`. Later: `cast send "$DIAMOND" "setLedgerChargeCap(uint256)" "$CAP" "${OWN[@]}"` (`LedgerFacet.sol:158`); off the test chains 0 is refused (`ledger: 0 lifts the bound`). Raising it widens what a hot key can do: on mainnet raise only through the Safe.

@@ -87,12 +87,48 @@ library LibValidatorHandoffOps {
         require(p.managerKey == msg.sender, "not a registered manager");
         require(newOperatorKey != address(0), "zero operator");
         require(ds.operatorToManager[newOperatorKey] == address(0), "operator key already bound");
+        require(
+            newOperatorKey == msg.sender || ds.validatorsByManager[newOperatorKey].managerKey == address(0),
+            "operator key is a manager"
+        );
 
         address old = p.operatorKey;
         delete ds.operatorToManager[old];
         p.operatorKey = newOperatorKey;
         ds.operatorToManager[newOperatorKey] = msg.sender;
         emit OperatorKeyRotated(msg.sender, old, newOperatorKey);
+    }
+
+    /// BLS pubkeys held by a profile, by keccak256(pubkey): one key backs one
+    /// seat (GHSA-5fwc). Its own storage slot, apart from AppStorage.
+    bytes32 private constant BLS_KEYS = keccak256("telegraph.validator.bls-key.v1");
+
+    struct BlsKeys {
+        mapping(bytes32 => bool) used;
+    }
+
+    function _blsKeys() private pure returns (BlsKeys storage k) {
+        bytes32 position = BLS_KEYS;
+        assembly {
+            k.slot := position
+        }
+    }
+
+    function claimKey(bytes calldata blsPubkey) internal {
+        BlsKeys storage k = _blsKeys();
+        require(!k.used[keccak256(blsPubkey)], "bls key in use");
+        k.used[keccak256(blsPubkey)] = true;
+    }
+
+    /// A manager leaving (withdraw or eviction) or re-registering takes its stale
+    /// offer with it: a pending handoff that outlives the validator lets the old
+    /// nominee accept into the NEW stake on re-registration (report 2026-12-23,
+    /// Juhan F-02 / Aghazie F2).
+    /// Call before the profile is deleted: it frees the profile's BLS key.
+    function clear(address managerKey) internal {
+        delete _blsKeys().used[keccak256(DiamondStorage.getStorage().validatorsByManager[managerKey].blsPubkey)];
+        delete _handoff().proposed[managerKey];
+        delete _descriptions().byManager[managerKey];
     }
 
     function proposedManager(address managerKey) external view returns (address) {
@@ -114,9 +150,8 @@ library LibValidatorHandoffOps {
     /// @notice Takes the manager role `oldManagerKey` offered the caller: its
     /// profile, stake and seat move to the caller, which must manage no other
     /// validator. Neither key may have an unbonding claim pending, so no claim
-    /// is left behind or applied to the wrong profile. The frozen set names
-    /// managers, so its Validator_Set_ID changes: signatures over the old id
-    /// are redone (hand off just after a block settles).
+    /// is left behind or applied to the wrong profile. The seat keeps its bit
+    /// and key; Validator_Set_ID follows the new manager at the next boundary.
     function acceptManager(address oldManagerKey) external {
         DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
         Handoff storage h = _handoff();
@@ -125,10 +160,14 @@ library LibValidatorHandoffOps {
         require(p.managerKey == oldManagerKey, "not a registered manager");
         require(ds.validatorsByManager[msg.sender].managerKey == address(0), "already a manager");
         require(
+            ds.operatorToManager[msg.sender] == address(0) || p.operatorKey == msg.sender, "manager key is an operator"
+        );
+        require(
             ds.pendingUnbonds[oldManagerKey].amount == 0 && ds.pendingUnbonds[msg.sender].amount == 0,
             "settle the pending unbond first"
         );
         delete h.proposed[oldManagerKey];
+        delete h.proposed[msg.sender]; // an offer it made with no profile, before the leave-time clear existed
 
         ds.validatorsByManager[msg.sender] = p;
         ds.validatorsByManager[msg.sender].managerKey = msg.sender;
@@ -144,17 +183,13 @@ library LibValidatorHandoffOps {
                 break;
             }
         }
-        // The seat keeps its bit; the set's id follows its members.
-        bool seated;
+        // The seat keeps its bit and BLS key, so validatorSetId stays until the
+        // next boundary: rewriting it here voids in-flight signatures (GHSA-gcx4).
         for (uint256 i = 0; i < ds.activeSet.length; i++) {
             if (ds.activeSet[i] == oldManagerKey) {
                 ds.activeSet[i] = msg.sender;
-                seated = true;
                 break;
             }
-        }
-        if (seated) {
-            ds.validatorSetId = keccak256(abi.encode(block.chainid, address(this), ds.activeSet));
         }
         emit ManagerHandedOff(oldManagerKey, msg.sender);
     }

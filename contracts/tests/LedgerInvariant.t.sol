@@ -34,7 +34,7 @@ contract LedgerHandler is Test {
     uint256 public revenue; // Σ over activations of dChg + booked
     string public broken;
     mapping(string => uint256) public ran;
-    uint256[6] internal last; // A.charged, A.credited, x402Applied, Σdep, Σwd, activeSeq
+    uint256[4] internal last; // A.charged, A.credited, x402Applied, activeSeq (Σdep/Σwd rebase: GHSA-wvmv)
 
     constructor(address d, address token, address o, address k) {
         (diamond, usdc, owner, keeper) = (d, SimpleERC20(token), o, k);
@@ -647,9 +647,9 @@ contract LedgerHandler is Test {
     /// I5: these never fall.
     function _monotonic() internal {
         LibLedger.Root memory A = _active();
-        (uint256 dep, uint256 wd, uint256 applied,,) = L.ledgerTotals();
-        uint256[6] memory now_ = [uint256(A.charged), A.credited, applied, dep, wd, A.seq];
-        for (uint256 i = 0; i < 6; i++) {
+        (,, uint256 applied,,) = L.ledgerTotals();
+        uint256[4] memory now_ = [uint256(A.charged), A.credited, applied, A.seq];
+        for (uint256 i = 0; i < 4; i++) {
             if (now_[i] < last[i]) _fail(string.concat("I5: value ", vm.toString(i), " fell"));
         }
         last = now_;

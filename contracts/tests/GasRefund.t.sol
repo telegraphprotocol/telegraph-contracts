@@ -56,6 +56,17 @@ contract GasRefundTest is FlywheelFixture {
         assertEq(WalletFacet(payable(diamond)).gasSubsidyPoolBalance(), 1 ether - refund, "paid from the pool");
     }
 
+    /// A batching contract would be paid the base tx cost once per call.
+    function test_gasRefund_noRefundToAContractCaller() public {
+        _setCap(100 gwei);
+        vm.etch(keeper, hex"00"); // a contract that accepts ETH
+        uint256 pool = WalletFacet(payable(diamond)).gasSubsidyPoolBalance();
+        (, uint256 refund) = _submitAs(keeper, 1, 10 gwei);
+        assertTrue(SettlementFacet(diamond).epochSettled(1), "still settles");
+        assertEq(refund, 0, "no refund to a contract");
+        assertEq(WalletFacet(payable(diamond)).gasSubsidyPoolBalance(), pool);
+    }
+
     function test_gasRefund_cappedAtTheOwnersMaxPrice() public {
         _setCap(10 gwei);
         (uint256 used, uint256 refund) = _submitAs(keeper, 1, 1000 gwei);

@@ -7,6 +7,7 @@ import "./LibIntentCatalog.sol";
 import "./LibMinerBond.sol";
 import "./LibIntentRemoval.sol";
 import "./LibIntentLandingOps.sol";
+import "./LibRegistrationAuth.sol";
 
 /// @title LibIntentSpecOps
 /// @notice The bodies of IntentCatalogFacet's addIntent and registerIntent: an
@@ -33,9 +34,10 @@ library LibIntentSpecOps {
         _onlyAdmin();
         LibIntentCatalog.checkIntent(intent, description, spec);
         LibIntentLandingOps.land(intent, description, spec); // the admin is never refused as a duplicate
+        bytes32 key = keccak256(bytes(intent));
+        delete LibRegistrationAuth.layout().removedIntents[key];
         // The admin's version is the admin's: its creator can no longer retire it.
         LibIntentCatalog.Layout storage l = LibIntentCatalog.layout();
-        bytes32 key = keccak256(bytes(intent));
         address creator = l.creator[key];
         if (creator != address(0)) {
             uint256 bond = l.creatorBond[key];
@@ -62,6 +64,7 @@ library LibIntentSpecOps {
         LibIntentCatalog.Layout storage l = LibIntentCatalog.layout();
         require(!DiamondStorage.getStorage().isCanonicalIntentSet[id], "IntentCatalog: intent exists");
         require(l.proposals[id].proposer == address(0), "IntentCatalog: proposal pending");
+        require(!LibRegistrationAuth.layout().removedIntents[id], "IntentCatalog: removed by governance");
         LibIntentCatalog.checkIntent(intent, description, spec);
         require(
             l.specOwner[LibIntentCatalog.fingerprint(LibIntentCatalog.kindOf(intent), description, spec)] == bytes32(0),
@@ -82,6 +85,7 @@ library LibIntentSpecOps {
         LibIntentCatalog.Layout storage l = LibIntentCatalog.layout();
         bytes32 key = keccak256(bytes(intent));
         require(l.creator[key] == msg.sender, "IntentCatalog: not your intent");
+        require(!l.suspended[key], "IntentCatalog: suspended");
         require(block.timestamp <= uint256(l.createdAt[key]) + LibIntentCatalog.RETIRE_WINDOW, "IntentCatalog: retire window over");
         LibIntentRemoval.remove(intent);
     }

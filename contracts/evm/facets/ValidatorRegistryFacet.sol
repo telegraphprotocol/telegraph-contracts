@@ -6,6 +6,7 @@ import "../libraries/DiamondStorage.sol";
 import "../libraries/LibValidatorSetOps.sol";
 import "../libraries/LibValidatorHandoffOps.sol";
 import "../libraries/LibValidatorSeat.sol";
+import "../libraries/LibObligations.sol";
 import "../libraries/LibQuorum.sol";
 import "../libraries/LibDiamond.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -223,6 +224,7 @@ contract ValidatorRegistryFacet {
 
         DiamondStorage.ValidatorProfile storage p = ds.validatorsByManager[msg.sender];
         if (p.managerKey == msg.sender) {
+            LibValidatorHandoffOps.clear(msg.sender);
             address operatorKey = p.operatorKey;
             delete ds.operatorToManager[operatorKey];
             delete ds.validatorsByManager[msg.sender];
@@ -235,6 +237,8 @@ contract ValidatorRegistryFacet {
                     break;
                 }
             }
+        } else {
+            LibObligations.subEvictedUnbond(amount); // no profile: the claim an eviction left
         }
 
         require(IERC20(ds.machinaToken).transfer(msg.sender, amount), "withdraw transfer failed");

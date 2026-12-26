@@ -751,4 +751,32 @@ contract MinerIdForLifeTest is FlywheelFixture {
         vm.expectRevert();
         MinerRegistryFacet(diamond).importMiners(batch);
     }
+
+    /// GHSA-8gcw: the intentId index follows the record, so the old key is freed and no longer resolves.
+    function test_intentIdIndexFollowsTheRecord() public {
+        bytes4[] memory sel = new bytes4[](1);
+        sel[0] = IntentRegistryFacet.getEntitiesForIntent.selector;
+        IDiamondCut.FacetCut[] memory cut = new IDiamondCut.FacetCut[](1);
+        cut[0] = IDiamondCut.FacetCut(address(new IntentRegistryFacet()), IDiamondCut.FacetCutAction.Add, sel);
+        IDiamondCut(diamond).diamondCut(cut, address(0), "");
+
+        bytes32 h = bytes32(uint256(7));
+        vm.startPrank(a);
+        uint256 id = MinerRegistryFacet(diamond).registerMiner("ipfs://m", h, a, 10_000, _intents(1));
+        MinerRegistryFacet(diamond).updateMiner(id, "ipfs://m", h, a, 10_000, _intents(1)); // same block, same hash
+        MinerRegistryFacet(diamond).deregisterMiner(id);
+        MinerLifecycleFacet(diamond).reregisterMiner(id, "ipfs://m", h, a, 10_000, _intents(1));
+        (,,,, bytes32 first,,,) = MinerRegistryFacet(diamond).getMiner(id);
+        MinerRegistryFacet(diamond).updateMiner(id, "ipfs://u", bytes32(uint256(8)), a, 10_000, _intents(1));
+        vm.stopPrank();
+        (uint256[] memory stale,) = IntentRegistryFacet(diamond).getEntitiesForIntent(first);
+        assertEq(stale.length, 0, "old intentId no longer resolves");
+        (,,,, bytes32 cur,,,) = MinerRegistryFacet(diamond).getMiner(id);
+        (uint256[] memory live,) = IntentRegistryFacet(diamond).getEntitiesForIntent(cur);
+        assertEq(live.length, 1);
+        assertEq(live[0], id);
+        _dereg(a, id);
+        (live,) = IntentRegistryFacet(diamond).getEntitiesForIntent(cur);
+        assertEq(live.length, 0, "an ended id does not resolve");
+    }
 }
