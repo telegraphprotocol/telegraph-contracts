@@ -30,6 +30,7 @@ library LibIntentRemoval {
             ds.canonicalIntentIndex[swappedKey] = idx;
         }
         ds.canonicalIntentList.pop();
+        LibIntentCatalog.countUnder(intent, false);
         delete ds.isCanonicalIntentSet[key];
         delete ds.canonicalIntentIndex[key];
         delete ds.intentDescriptions[key];

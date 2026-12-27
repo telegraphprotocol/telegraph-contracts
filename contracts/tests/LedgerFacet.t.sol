@@ -1246,10 +1246,27 @@ contract LedgerFacetTest is FlywheelFixture {
         assertEq(L.chargeLimitOf(bob), 30);
         assertEq(L.challengeLimitOf(bob), 50);
         vm.prank(alice);
-        L.setMyChargeLimit(40);
+        L.setMyChargeLimit(25);
         assertEq(L.challengeLimitOf(alice), 50, "alice had the default inside the window");
         vm.warp(t + W);
         assertEq(L.challengeLimitOf(bob), 30);
+    }
+
+    /// GHSA-g3wf part 2: an agent may lower its limit, never raise it above the default.
+    function test_limits_ownLimitNeverAboveTheDefault() public {
+        L.setDefaultChargeLimit(50);
+        vm.prank(alice);
+        vm.expectRevert("ledger: limit above default");
+        L.setMyChargeLimit(51);
+        vm.prank(alice);
+        L.setMyChargeLimit(50);
+        assertEq(L.chargeLimitOf(alice), 50);
+        vm.prank(alice);
+        L.setMyChargeLimit(0);
+        L.setDefaultChargeLimit(0); // no default: no ceiling
+        vm.prank(alice);
+        L.setMyChargeLimit(1000);
+        assertEq(L.chargeLimitOf(alice), 1000);
     }
 
     function test_limits_reverts() public {

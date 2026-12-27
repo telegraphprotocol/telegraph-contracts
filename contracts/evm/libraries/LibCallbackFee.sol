@@ -10,7 +10,8 @@ import "./LibGasRefund.sol";
 /// @notice Optional flat USDC fee escrowed for jobs with a callback contract.
 /// Default 0 (off). Covers node ETH gas on L2 without an oracle or new
 /// resolution selectors: paid to the resolving caller if the callback ran,
-/// refunded to the agent's ledger otherwise.
+/// refunded to the agent's ledger otherwise. It is on top of maxBudget, which
+/// caps only the miners' pay (accepted, Talha F13/F14).
 library LibCallbackFee {
     using SafeERC20 for IERC20;
 

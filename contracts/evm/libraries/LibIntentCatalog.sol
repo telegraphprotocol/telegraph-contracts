@@ -108,6 +108,10 @@ library LibIntentCatalog {
         /// having an evaluation path until a real adapter is registered on its
         /// family. Nodes score it with their default evaluator meanwhile.
         mapping(bytes32 => bool) bootstrapEvaluator;
+        /// How many canonical intents extend each prefix key, so the prefix
+        /// checks need no scan of the list (GHSA-j9v3); counted: in those counts.
+        mapping(bytes32 => uint256) intentsUnder;
+        mapping(bytes32 => bool) counted;
     }
 
     /// The version of an intent that exists: 1 when it predates versions.
@@ -148,6 +152,25 @@ library LibIntentCatalog {
         return 0;
     }
 
+    /// Adds `intent` to (up) or takes it from intentsUnder of every prefix it
+    /// extends, once either way. Same boundary as extends.
+    function countUnder(string memory intent, bool up) internal {
+        Layout storage l = layout();
+        bytes32 key = keccak256(bytes(intent));
+        if (l.counted[key] == up) return;
+        l.counted[key] = up;
+        bytes memory b = bytes(intent);
+        for (uint256 i = 0; i + 1 < b.length; i++) {
+            if (b[i] != "_") continue;
+            bytes32 k;
+            assembly {
+                k := keccak256(add(b, 32), i)
+            }
+            if (up) l.intentsUnder[k]++;
+            else l.intentsUnder[k]--;
+        }
+    }
+
     /// True when `prefix` + "_" starts `intent`.
     function extends(string memory intent, string memory prefix) internal pure returns (bool) {
         bytes memory a = bytes(intent);
@@ -162,6 +185,11 @@ library LibIntentCatalog {
     /// Reverts unless `intent` may be added with this description and spec.
     function checkIntent(string calldata intent, string calldata description, Spec calldata spec) external view {
         require(bytes(intent).length > 0, "MinerRegistryFacet: empty intent");
+        require(bytes(intent).length <= 64, "IntentCatalog: name over 64 bytes");
+        for (uint256 i = 0; i < bytes(intent).length; i++) {
+            bytes1 c = bytes(intent)[i];
+            require((c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c == "_", "IntentCatalog: name is not A-Z 0-9 _");
+        }
         // A description is required (audit 2026-08-06): the router classifies
         // prompts against it, so an intent without one is canonical but
         // unroutable.

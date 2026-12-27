@@ -19,6 +19,14 @@ library LibMinerIndex {
         /// call at it (Ahmad, 18 Dec #13). 0 for an address priced before this
         /// change, which settles at the job's quote. LibMinerRegistryOps writes.
         mapping(address => uint96) priceByAddress;
+        /// A registration's last price raise: a job created at or before it
+        /// settles at the price before it (GHSA-83qh).
+        mapping(uint256 => PriceRaise) raised;
+    }
+
+    struct PriceRaise {
+        uint96 before;
+        uint40 at;
     }
 
     function layout() internal pure returns (Layout storage l) {

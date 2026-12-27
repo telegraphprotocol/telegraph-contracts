@@ -88,7 +88,10 @@ library LibJobSettleOps {
             DiamondStorage.MinerRecord storage rec = ds.minerRecords[minerIds[i]];
             require(rec.miner != address(0), "unknown miner");
             addrs[i] = rec.miner;
-            uint256 raw = rec.minPriceUsdc == 0 ? quote : uint256(rec.minPriceUsdc) * multBps / FEE_DENOMINATOR;
+            uint256 p = rec.minPriceUsdc;
+            LibMinerIndex.PriceRaise memory r = LibMinerIndex.layout().raised[minerIds[i]];
+            if (r.at >= job.createdAt && r.before < p) p = r.before; // a raise never reaches an open job
+            uint256 raw = p == 0 ? quote : p * multBps / FEE_DENOMINATOR;
             charges[i] = raw > quote ? quote : raw;
             spent += charges[i];
         }

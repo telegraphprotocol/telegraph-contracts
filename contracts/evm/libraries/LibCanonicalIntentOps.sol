@@ -135,13 +135,7 @@ library LibCanonicalIntentOps {
         emit PrefixAdded(prefix, kind, msg.sender);
     }
 
-    /// ponytail: scans every canonical intent; admin-only and rare. Index
-    /// intents by prefix if the catalog grows past a few thousand.
     function _hasIntentUnder(string calldata prefix) private view returns (bool) {
-        string[] storage list = DiamondStorage.getStorage().canonicalIntentList;
-        for (uint256 i = 0; i < list.length; i++) {
-            if (LibIntentCatalog.extends(list[i], prefix)) return true;
-        }
-        return false;
+        return LibIntentCatalog.layout().intentsUnder[keccak256(bytes(prefix))] != 0;
     }
 }

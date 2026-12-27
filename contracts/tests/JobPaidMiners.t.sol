@@ -466,6 +466,52 @@ contract JobPaidMinersTest is FlywheelFixture {
         assertEq(callback.calls(), 1);
     }
 
+    function _raise(uint256 id, address who, bytes32 hash, uint256 price) internal {
+        string[] memory one = new string[](1);
+        one[0] = "WEATHER_CHECK";
+        vm.prank(who);
+        MinerRegistryFacet(diamond).updateMiner(id, "ipfs://raised", hash, payoutA, price, one);
+    }
+
+    /// GHSA-83qh: a miner that raises its price while a job is open is charged
+    /// the old price on it, and the raised one on jobs created after.
+    function test_aRaiseNeverReachesAnOpenJob() public {
+        _registerPriced();
+        uint256 open = _capped(2 * PRICE);
+        vm.warp(vm.getBlockTimestamp() + 10);
+        _raise(regX, registrantX, keccak256("x-up"), PRICE);
+        _priced(open, regX, regY);
+        assertEq(_pending(), PRICE_X + PRICE_Y, "the open job keeps X's old price");
+
+        vm.warp(vm.getBlockTimestamp() + 10);
+        uint256 later = _capped(2 * PRICE);
+        uint256 before = _pending();
+        _priced(later, regX, regY);
+        assertEq(_pending() - before, PRICE + PRICE_Y, "a job created after the raise pays the new price");
+    }
+
+    /// GHSA-83qh: a second raise (or raise, lower, raise) inside the window cannot lift the old price.
+    function test_aSecondRaiseKeepsTheOldPrice() public {
+        _registerPriced();
+        uint256 open = _capped(2 * PRICE);
+        _raise(regX, registrantX, keccak256("x-up1"), 999_999);
+        vm.roll(block.number + 1);
+        _raise(regX, registrantX, keccak256("x-down"), 500_000);
+        vm.roll(block.number + 1);
+        _raise(regX, registrantX, keccak256("x-up2"), PRICE);
+        _priced(open, regX, regY);
+        assertEq(_pending(), PRICE_X + PRICE_Y, "the open job keeps X's price from before every raise");
+    }
+
+    /// GHSA-83qh: a raise on one payee no longer pushes a fitted job over its budget.
+    function test_aRaiseCannotRevertAFittedJob() public {
+        _registerPriced();
+        uint256 exact = _capped(PRICE_X + PRICE_Y);
+        _raise(regX, registrantX, keccak256("x-up"), PRICE);
+        _priced(exact, regX, regY);
+        assertEq(_pending(), PRICE_X + PRICE_Y);
+    }
+
     /// Two registrations owned by the SAME wallet at different prices ($0.05 and
     /// $0.95) never overwrite each other: each resolves at its own minPriceUsdc.
     function test_sameWalletTwoRegistrationsKeepTheirOwnPrices() public {

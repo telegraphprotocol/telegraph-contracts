@@ -134,6 +134,7 @@ library LibJobOps {
             // The job 4,096 earlier still holds the slot. Past its cancel lock
             // it is refunded as its agent's own cancel would, so one job left
             // unresolved cannot stop createJob for everyone; before it, wait.
+            // Accepted (Talha F7): 4,096 jobs inside their cancel lock stop createJob for up to that lock.
             require(block.timestamp >= j.createdAt + LibParams.jobCancelDelay(), "job ring full");
             uint256 oldId = uint256(j.ringId) - 1;
             _refund(ds, oldId, j, false);

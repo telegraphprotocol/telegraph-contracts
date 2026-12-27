@@ -30,6 +30,7 @@ library LibIntentLandingOps {
             ds.isCanonicalIntentSet[key] = true;
             ds.canonicalIntentIndex[key] = ds.canonicalIntentList.length; // 0-based index of the element pushed below
             ds.canonicalIntentList.push(intent);
+            LibIntentCatalog.countUnder(intent, true);
             l.version[key] = 1;
             emit IntentVersioned(key, intent, 1);
         } else if (!_unchanged(ds, l, key, description, spec)) {
@@ -72,6 +73,7 @@ library LibIntentLandingOps {
         for (uint256 i = 0; i < intents.length; i++) {
             bytes32 key = keccak256(bytes(intents[i]));
             require(ds.isCanonicalIntentSet[key], "MinerRegistryFacet: intent not present");
+            LibIntentCatalog.countUnder(intents[i], true); // the backfill on a diamond older than intentsUnder
             _index(
                 key,
                 LibIntentCatalog.fingerprint(

@@ -440,6 +440,8 @@ Values here are product decisions. Where Ahmad has not confirmed a value for mai
 - **Mainnet:** value: Ahmad to set for any change from the defaults (revenue split is Ahmad's). DeployProd sets them at deploy: the defaults, but `jobCallbackGas` from `JOB_CALLBACK_GAS` (default 500,000: a callback storing 4 new slots at Glamsterdam pricing).
 - **Set:** `cast send "$DIAMOND" "setProtocolParams((uint32,uint32,uint32,uint32,uint32,uint64,uint64,uint16,uint16,uint16))" "($A,$B,$C,$D,$E,$F,$G,$H,$I,$J)" "${OWN[@]}"` (`LibParamsOps.sol:18`). One transaction moves the whole revenue split: on mainnet put it behind the Safe.
 - **Verify:** `cast call "$DIAMOND" "protocolParams()((uint32,uint32,uint32,uint32,uint32,uint64,uint64,uint16,uint16,uint16))" "${RD[@]}"`
+- **Open jobs (accepted, Talha F7):** the job ring holds 4,096 jobs. When all 4,096 are open and younger than `jobCancelDelay`, `createJob` reverts with `job ring full` until the oldest passes it. Alert at 3,000 open jobs.
+- **Callback fee (accepted, Talha F13/F14):** the fee is taken on top of `maxBudget`, which caps only what the miners are paid. It goes back to the agent's ledger when the callback did not run.
 - **Dashboard:** row `C28` turns green.
 
 <a id="c29"></a>

@@ -112,7 +112,7 @@ contract LedgerHandler is Test {
     /// The agent's own limit (0 = the default); lowering it must not make an
     /// honest root challengeable (the lenient window).
     function setLimit(uint256 who, uint256 v) public step {
-        v = bound(v, 0, 100 * USDC);
+        v = bound(v, 0, 50 * USDC); // the default (setUp): an agent may not raise above it
         vm.prank(actors[who % 4]);
         L.setMyChargeLimit(v);
     }

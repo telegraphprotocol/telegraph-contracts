@@ -113,7 +113,10 @@ contract LedgerFacet {
     }
 
     /// @notice The caller's own charge limit per root, in USDC base units (0 = the default).
+    /// It may only be lowered below the default (GHSA-g3wf part 2).
     function setMyChargeLimit(uint256 limit) external {
+        uint256 d = LibLedger.layout().limits[address(0)].current;
+        require(limit == 0 || d == 0 || limit <= d, "ledger: limit above default");
         LibLedgerUserOps.setLimit(msg.sender, limit);
         emit AgentChargeLimitSet(msg.sender, limit);
     }

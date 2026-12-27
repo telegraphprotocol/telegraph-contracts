@@ -615,6 +615,49 @@ contract MinerRegistryFacetTest is Test {
         facet.addPrefix("FX", JUD);
     }
 
+    /// GHSA-j9v3: prefix checks read a count, so a long intent list cannot
+    /// push addPrefix past the gas cap.
+    function test_Prefix_GasFlatOverALongCatalog() public {
+        facet.addPrefix("BULK", JUD);
+        for (uint256 i = 0; i < 400; i++) {
+            catalog.addIntent(string.concat("BULK_", vm.toString(i)), "Bulk.", _none());
+        }
+        uint256 g = gasleft();
+        facet.addPrefix("SPARE", JUD);
+        assertLt(g - gasleft(), 150_000, "addPrefix does not scan the catalog");
+        vm.expectRevert("IntentCatalog: prefix has intents");
+        facet.removePrefix("BULK");
+    }
+
+    /// The count follows removals and the indexIntents backfill counts each intent once.
+    function test_Prefix_CountFollowsRemovalAndBackfillOnce() public {
+        facet.addPrefix("NEWP", JUD);
+        catalog.addIntent("NEWP_ONE_A", "One.", _none());
+        string[] memory one = new string[](1);
+        one[0] = "NEWP_ONE_A";
+        catalog.indexIntents(one);
+        catalog.indexIntents(one);
+        vm.expectRevert("IntentCatalog: intents already extend it");
+        facet.addPrefix("NEWP_ONE", JUD);
+        facet.removeIntent("NEWP_ONE_A");
+        facet.addPrefix("NEWP_ONE", JUD);
+        facet.removePrefix("NEWP_ONE");
+        facet.removePrefix("NEWP");
+    }
+
+    /// GHSA-3c7q (Ahmad, 27 Dec): intent names are A-Z, 0-9 and _, at most 64 bytes.
+    function test_IntentName_CharsetAndLength() public {
+        vm.expectRevert("IntentCatalog: name is not A-Z 0-9 _");
+        catalog.addIntent("CHAT_completion", "Chat.", _none());
+        vm.expectRevert("IntentCatalog: name is not A-Z 0-9 _");
+        catalog.addIntent(string(abi.encodePacked("CHAT_X", bytes1(0))), "Chat.", _none());
+        string memory long = "CHAT_";
+        while (bytes(long).length < 65) long = string.concat(long, "X");
+        vm.expectRevert("IntentCatalog: name over 64 bytes");
+        catalog.addIntent(long, "Chat.", _none());
+        catalog.addIntent("CHAT_ABC_123", "Chat.", _none());
+    }
+
     // ── setIntentKinds ──────────────────────────────────────────────────
 
     function _one(string memory intent, uint8 kind) internal pure returns (string[] memory i, uint8[] memory k) {

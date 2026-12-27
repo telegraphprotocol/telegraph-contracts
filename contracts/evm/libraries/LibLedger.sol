@@ -200,10 +200,20 @@ library LibLedger {
     function _inWindow(Limit storage x) private view returns (uint256 max, bool zero) {
         max = x.current;
         zero = max == 0;
-        if (block.timestamp < x.until) {
+        if (_held(x)) {
             if (x.lenient > max) max = x.lenient;
             zero = zero || x.sawZero;
         }
+    }
+
+    /// The replaced value counts inside the window and after it until the active
+    /// root covers the change: else a stall turns the next honest root challengeable (GHSA-225c).
+    function _held(Limit storage x) private view returns (bool) {
+        if (block.timestamp < x.until) return true;
+        if (x.until == 0) return false;
+        (Root storage r, bool any) = activeRoot();
+        // Before the first activation, the window alone: else a limit set at deploy leaves the first roots unbounded.
+        return any && uint256(r.cutoff) < uint256(x.until) - LENIENT_WINDOW + REQUEST_LAG;
     }
 
     /// Sets `key`'s limit (address(0): the default), keeping the replaced
@@ -212,7 +222,7 @@ library LibLedger {
         require(v <= type(uint64).max, "ledger: amount too large");
         Limit storage x = layout().limits[key];
         uint64 old = x.current;
-        if (block.timestamp < x.until) {
+        if (_held(x)) {
             if (old > x.lenient) x.lenient = old;
             if (old == 0) x.sawZero = true;
         } else {

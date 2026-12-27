@@ -427,7 +427,8 @@ contract LedgerChallengeTest is LedgerChallengeBase {
     }
 
     /// An agent that lowers its limit cannot challenge a root built under the
-    /// old one: it counts for LENIENT_WINDOW. After that, the new one does.
+    /// old one: it counts for LENIENT_WINDOW and until a root covering the
+    /// change activates. After that, the new one does.
     function test_limit_loweredLimitInsideAndAfterTheWindow() public {
         _fund(alice, 100 * USDC);
         vm.prank(alice);
@@ -442,10 +443,41 @@ contract LedgerChallengeTest is LedgerChallengeBase {
         _activate(r);
 
         vm.warp(_now() + WINDOW);
+        assertEq(L.challengeLimitOf(alice), 20 * USDC, "r was cut off before the change");
+        T memory q = _root(_ls(_l(alice, 20 * USDC, 0)));
+        _activate(q);
         assertEq(L.challengeLimitOf(alice), 5 * USDC);
         T memory s = _root(_ls(_l(alice, 25 * USDC + 1, 0)));
         _expectHalt(s.seq, LibLedger.KIND_LIMIT, alice);
-        C.challengeLimit(s.seq, _pl(s, 0), r.seq, _of(r, alice));
+        C.challengeLimit(s.seq, _pl(s, 0), q.seq, _of(q, alice));
+    }
+
+    /// GHSA-225c: a stall longer than the window (pause, outage, vetoes) leaves
+    /// the old limit in force until a root covering the change activates, so the
+    /// next honest root is not challengeable. A root over both limits still halts.
+    function test_limit_loweredLimitHoldsUntilACoveringRootActivates() public {
+        _fund(alice, 1000 * USDC);
+        vm.prank(alice);
+        L.setMyChargeLimit(500 * USDC);
+        vm.warp(_now() + WINDOW);
+        T memory a = _root(_ls(_l(alice, 1 * USDC, 0)));
+        _activate(a);
+        vm.prank(alice);
+        L.setMyChargeLimit(10 * USDC);
+        vm.warp(_now() + 9 days + WINDOW);
+        assertEq(L.challengeLimitOf(alice), 500 * USDC);
+        T memory r = _root(_ls(_l(alice, 501 * USDC, 0)));
+        vm.expectRevert("ledger: no violation");
+        C.challengeLimit(r.seq, _pl(r, 0), a.seq, _of(a, alice));
+        _activate(r);
+        assertEq(L.challengeLimitOf(alice), 10 * USDC);
+        vm.prank(alice);
+        L.setMyChargeLimit(5 * USDC); // a later change keeps the higher limit it replaced
+        assertEq(L.challengeLimitOf(alice), 10 * USDC);
+
+        T memory bad = _root(_ls(_l(alice, 511 * USDC + 1, 0)));
+        _expectHalt(bad.seq, LibLedger.KIND_LIMIT, alice);
+        C.challengeLimit(bad.seq, _pl(bad, 0), r.seq, _of(r, alice));
     }
 
     // ── Kind 2: overdrawn ────────────────────────────────────────────────────

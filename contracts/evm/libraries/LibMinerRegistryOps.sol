@@ -188,6 +188,14 @@ library LibMinerRegistryOps {
         byIntentId[intentId] = id;
 
         require(minPriceUsdc <= type(uint96).max, "MinerRegistryFacet: price too high");
+        uint96 was = ds.minerRecords[id].minPriceUsdc;
+        if (was != 0 && minPriceUsdc > was) {
+            // Raises inside one cancel window keep the lowest price before them, so a second
+            // raise cannot lift it; a job unresolved past that window its agent may cancel.
+            LibMinerIndex.PriceRaise storage r = LibMinerIndex.layout().raised[id];
+            if (block.timestamp >= uint256(r.at) + LibParams.jobCancelDelay() || r.before > was) r.before = was;
+            r.at = uint40(block.timestamp);
+        }
         ds.minerRecords[id] = DiamondStorage.MinerRecord({
             miner: miner,
             active: true,
