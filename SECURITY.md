@@ -26,7 +26,7 @@ How to audit the contracts, with tools and commands: [AUDIT_GUIDE.md](AUDIT_GUID
 
 | In scope | |
 |---|---|
-| Source | `contracts/evm/**` at release tag `season2-part2-fix1` (contracts at commit `8162ff3`; Telegraph monorepo `ab23231f`). Reports against older commits are checked against this tag first. |
+| Source | `contracts/evm/**` at release tag `season2-part2-fix2` (contracts at commit `86e9f4d`; Telegraph monorepo `258832b9`). Reports against older commits are checked against this tag first. |
 | Deployment | the Ethereum Sepolia diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b` and the facets listed in `deployments/sepolia.json` |
 
 Out of scope: `contracts/script` and `contracts/tests` (tooling), `contracts/lib` (forge-std, OpenZeppelin),
@@ -41,11 +41,25 @@ key to act against the protocol, gas-only optimisations, and anything already li
 The owner, the node keys and the watcher key are trusted by design. Upgrades, the emergency withdrawal,
 rescue and parameter changes are owner powers. On mainnet they sit behind tiered roles (an AccessManager,
 a 48-hour timelock on the most powerful tier that another tier can cancel, and multisig wallets). The
-Sepolia diamond still has one test owner key; the tiers are added there after the current round of fixes.
+Sepolia diamond has the same tiers since 27 Dec, held by test keys: its owner is the AccessManager in
+`deployments/sepolia.json`.
 A report that needs one of these keys to act against the protocol is out of scope, as above. A report
 that one of these roles can do more than `docs/ops/contracts.md` says it can is in scope.
 
 ## Fixed since `season2-part2`
+
+These reports are fixed at `season2-part2-fix2` and live on the Sepolia diamond. Please re-test against
+the new tag and reply in your report if something is still open.
+
+- A miner could raise its price after a job was created and take the agent's refund or block the
+  resolution. An open job now pays the price from before the raise.
+- Anyone could grow the intent list until `addPrefix` and `removePrefix` ran out of gas. Prefix checks
+  now read a per-prefix count.
+- An agent could set its own charge limit above the default. It is now capped at the default.
+- A replaced charge limit stopped counting for challenges after about 9 days, so after a long stall an
+  honest root could be challenged. It now counts until a root that covers the change is active.
+- Intent names could use any bytes and any length. They are now A-Z, 0-9 and `_`, at most 64 bytes.
+
 
 These reports are fixed at `season2-part2-fix1` and live on the Sepolia diamond. Please re-test against
 the new tag and reply in your report if something is still open.
