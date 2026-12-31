@@ -8,7 +8,9 @@ import "./LibGasRefund.sol";
 /// diamond's storage, the caller's msg.sender), for a facet too close to the
 /// one-transaction deploy limit to inline it (scripts/mainnet/check-deploy-gas.py).
 library LibGasRefundOps {
-    function refund(uint256 startGas) external {
-        LibGasRefund.refund(startGas);
+    /// @param used gas the facet spent, measured there: in here gasleft() is short
+    /// the 1/64 the delegatecall holds back, which would be refunded as used.
+    function refund(uint256 used) external {
+        LibGasRefund.refund(gasleft() + used);
     }
 }

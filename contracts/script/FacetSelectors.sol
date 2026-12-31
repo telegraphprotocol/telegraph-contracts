@@ -148,7 +148,8 @@ library FacetSelectors {
     /// The intent catalog's spec-carrying calls, split from MinerRegistryFacet
     /// to fit EIP-7825 (prefixes and the rest stay there).
     function getIntentCatalogSelectors() internal pure returns (bytes4[] memory) {
-        bytes4[] memory s = new bytes4[](27);
+        bytes4[] memory s = new bytes4[](28);
+        s[27] = IntentCatalogFacet.registerIntentApproved.selector;
         s[24] = IntentCatalogFacet.approveBootstrapEvaluator.selector;
         s[25] = IntentCatalogFacet.revokeBootstrapEvaluator.selector;
         s[26] = IntentCatalogFacet.hasBootstrapEvaluator.selector;
@@ -280,7 +281,8 @@ library FacetSelectors {
     /// The manager key's own operations, the handoff (AUD-19) and the
     /// validator's description: new to every diamond, so Added on upgrade.
     function getValidatorHandoffSelectors() internal pure returns (bytes4[] memory) {
-        bytes4[] memory s = new bytes4[](5);
+        bytes4[] memory s = new bytes4[](6);
+        s[5] = ValidatorRegistryFacet.approveOperatorManager.selector;
         s[0] = ValidatorRegistryFacet.proposeManager.selector;
         s[1] = ValidatorRegistryFacet.acceptManager.selector;
         s[2] = ValidatorRegistryFacet.proposedManager.selector;

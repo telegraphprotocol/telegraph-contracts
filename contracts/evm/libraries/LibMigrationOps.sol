@@ -11,13 +11,11 @@ import "./LibMinerRegistryOps.sol";
 /// closeMigration): an admin copies miner registrations from another
 /// deployment, each for its original owner and under its original id, until
 /// the migration is closed for good.
-/// Each copy goes through the usual registration path, checks and events. Its
-/// bond is paid by the admin and belongs to the owner (testnet move, Umar
-/// 2026-10-19): the owner pays nothing, and ending or shrinking the copy
-/// releases the MACHINA to the owner. It is then an ordinary registration its
-/// owner can update or end, and nothing here can stop the owner registering
-/// anything itself. The admin must hold the MACHINA and approve the diamond.
-/// See LibRegistrationAuth.
+/// Each copy goes through the usual registration path, checks and events, and
+/// takes no bond from anyone: bonds start when the migration closes (#574). The
+/// copy stays bond-free, updates included, until it is deregistered. It is
+/// otherwise an ordinary registration its owner can update or end, and nothing
+/// here can stop the owner registering anything itself. See LibRegistrationAuth.
 ///
 /// A linked library run through delegatecall on the diamond's storage with the
 /// caller's msg.sender; separate only so every piece deploys in one
@@ -53,7 +51,7 @@ library LibMigrationOps {
                 m.minPriceUsdc,
                 m.supportedIntents,
                 m.registrationId,
-                msg.sender
+                address(0)
             );
         }
     }

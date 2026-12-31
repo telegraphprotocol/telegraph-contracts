@@ -144,6 +144,8 @@ contract JobFacetBLSTest is Test {
         address manager = address(uint160(0xCCC1 + i));
         string memory idx = vm.toString(i);
         machina.mint(manager, 100 ether);
+        vm.prank(address(uint160(0xD001 + i)));
+        harness.approveOperatorManager(manager);
         vm.startPrank(manager);
         machina.approve(address(harness), 100 ether);
         harness.registerValidatorProfile(

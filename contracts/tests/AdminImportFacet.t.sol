@@ -104,6 +104,7 @@ contract AdminImportFacetTest is FlywheelFixture {
     }
 
     function test_importWasms_keepsTheAuthorAndTheAdminPaysTheBond() public {
+        MinerRegistryFacet(diamond).closeMigration(); // bonds start when the migration closes
         _fund(address(this));
         uint256 paid0 = usdc.balanceOf(address(this));
         uint256 owed0 = TreasuryFacet(diamond).obligations(address(usdc));
@@ -130,6 +131,7 @@ contract AdminImportFacetTest is FlywheelFixture {
     }
 
     function test_importWasms_emitsTheRegistrationEvents() public {
+        MinerRegistryFacet(diamond).closeMigration(); // bonds start when the migration closes
         _fund(address(this));
         AdminImportFacet.WasmImport memory w = _wasm(keccak256("a"));
         vm.expectEmit(true, true, true, true, diamond);
@@ -221,6 +223,7 @@ contract AdminImportFacetTest is FlywheelFixture {
     /// then owed nothing and goes back with rescueERC20, and the bond is paid
     /// out in the new one.
     function test_forceSetUSDCToken_switchesWhileOwedAndTheOldTokenGoesBack() public {
+        MinerRegistryFacet(diamond).closeMigration(); // bonds start when the migration closes
         _fund(address(this));
         _imp().importWasms(_one(_wasm(keccak256("a"))));
         uint256 owed = TreasuryFacet(diamond).obligations(address(usdc));
@@ -250,6 +253,7 @@ contract AdminImportFacetTest is FlywheelFixture {
     }
 
     function test_forceSetUSDCToken_refusesAShortBalance() public {
+        MinerRegistryFacet(diamond).closeMigration(); // bonds start when the migration closes
         _fund(address(this));
         _imp().importWasms(_one(_wasm(keccak256("a"))));
         uint256 owed = TreasuryFacet(diamond).obligations(address(usdc));
@@ -322,12 +326,12 @@ contract AdminImportFacetTest is FlywheelFixture {
         assertEq(m2, minerOwner);
         assertTrue(a2);
 
-        // The admin paid the owner's bond: $1, then $0.10 for the second intent.
+        // Only the one imported after the close is bonded, and the admin paid it.
         (uint256 intents, uint256 usd, uint256 held) = MinerRegistryFacet(diamond).minerBondOf(minerOwner);
-        assertEq(intents, 2);
-        assertEq(usd, 1.1e6);
-        assertEq(held, 1.1e6);
-        assertEq(paid0 - usdc.balanceOf(address(this)), 1.1e6);
+        assertEq(intents, 1);
+        assertEq(usd, 1e6);
+        assertEq(held, 1e6);
+        assertEq(paid0 - usdc.balanceOf(address(this)), 1e6);
         assertEq(usdc.balanceOf(minerOwner), 0);
 
         // The owner controls the copy.

@@ -113,6 +113,39 @@ contract AccessManagerTiersTest is OwnerCallList, SetupAccessManager {
         }
     }
 
+    /// #574: tier 3 turns signed approvals off at once; only tier 1 sets the key.
+    function test_approvalKey_tier3TurnsItOff_tier1SetsIt() public {
+        bytes memory set = abi.encodeCall(MinerRegistryFacet.setRegistrationApprover, (address(0x5160)));
+        bytes memory off = abi.encodeCall(MinerRegistryFacet.disableRegistrationApprovals, ());
+        vm.prank(root);
+        m.schedule(diamond, set, 0);
+        vm.warp(vm.getBlockTimestamp() + 48 hours);
+        assertTrue(_exec(root, set));
+        assertEq(MinerRegistryFacet(diamond).registrationApprover(), address(0x5160));
+        address[4] memory not_ = [econ, catalog, address(0x5160), canceller];
+        for (uint256 i = 0; i < not_.length; i++) {
+            assertFalse(_exec(not_[i], off));
+            assertFalse(_exec(not_[i], set));
+        }
+        assertFalse(_exec(brake1, set), "tier 3 only zeroes it");
+        assertTrue(_exec(brake1, off));
+        assertEq(MinerRegistryFacet(diamond).registrationApprover(), address(0));
+    }
+
+    /// On Base mainnet the canceller is role 6, not 5.
+    function test_cancellerRoleOnBaseMainnet() public {
+        vm.chainId(8453);
+        diamond = _buildProd(address(this));
+        address[] memory brakes = new address[](1);
+        brakes[0] = brake1;
+        AccessManager base = setup(diamond, Holders(root, canceller, econ, brakes, catalog, 48 hours), address(this));
+        assertEq(base.getRoleGuardian(ROOT), CANCELLER_MAINNET);
+        (bool has,) = base.hasRole(CANCELLER_MAINNET, canceller);
+        assertTrue(has);
+        (has,) = base.hasRole(CANCELLER, canceller);
+        assertFalse(has);
+    }
+
     function test_tier1Waits48h_andTheCancellerCancels() public {
         bytes memory call = abi.encodeCall(TreasuryFacet.setTreasury, (payable(address(0xBEEF))));
         assertFalse(_exec(root, call), "not scheduled");

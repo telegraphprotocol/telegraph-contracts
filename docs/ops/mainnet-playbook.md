@@ -28,7 +28,7 @@ Rules:
 | **Clef passwords and master seed** | the Clef server, backed up offline with the keystore | Unlock the node key | Same as the node key | `setup-server.sh rotate` |
 | **libp2p key, `INTERNAL_SECRET`, `OPS_TOKEN`, DB password** | node `.env` and `P2P_KEY_PATH`, mode 600 | Node identity; `/internal/*` routes; the ops page; the database | Someone can call the node's internal routes or read its DB | New value in `.env`, restart the node |
 
-There is no validator stake key: BLS is bypassed at launch and validator registration stays closed.
+No BLS bypass (decision 2): the validator manager key (offline; it registered the validator once, with one whole stake token) and the BLS key (`BLS_PRIVATE_KEY`, on the node, apart from the operator key) are kept. Validator registration stays closed.
 
 ## 2. Values to collect, per chain
 
@@ -110,13 +110,15 @@ OWNER_SAFE=FILL
 TREASURY=FILL
 SETTLEMENT_ORACLE=FILL
 LEDGER_GUARDIAN=FILL
-GENESIS_BLS_BYPASS=true
-# Ahmad decides these four (a live chain refuses to deploy without them).
+# No BLS bypass on a live chain (decision 2): the validator is seated instead.
+VALIDATOR_STAKE_TOKEN=FILL
+VALIDATOR_MANAGER=FILL
+# Ahmad decides these four (a live chain refuses to deploy without them; decision 7 values are provisional).
 JOB_BASE_PRICE_USDC=FILL
 AGENT_CHARGE_LIMIT_USDC=FILL
 LEDGER_CHARGE_CAP_USDC=FILL
 GAS_REFUND_MAX_PRICE_WEI=FILL
-# Ahmad decides: leave a line out to take the default in contracts.md (8 h epoch: 14400, 21600).
+# Leave a line out to take the default in contracts.md (12 h epoch: 21600, 43200; Ahmad 18 Dec).
 #BLOCK_MIN_SPACING_SECONDS=
 #ENTITLEMENT_ACTIVATION_DELAY=
 EOF
@@ -195,8 +197,8 @@ cast call "$DIAMOND" 'gasSubsidyPoolBalance()(uint256)' --rpc-url "$RPC"
 - You see the pool balance in wei. Also send the node key (`SETTLEMENT_ORACLE`) some ETH: it pays first
   and is refunded in the same transaction. An empty pool does not stop settlement: the node key just pays.
 
-**D10. Owner steps of this release, while the deployer is owner.** Read the release PR's prdoc
-"Rollout" section and send each owner call it lists now. Most releases list none.
+**D10. Owner steps of this release, while the deployer is owner.** Read the release PR's
+"Deployment and compatibility" section (older PRs: the prdoc "Rollout" section) and send each owner call it lists now. Most releases list none.
 
 **D11. Hand the owner to the Safe.**
 ```bash
@@ -209,7 +211,7 @@ cast call "$DIAMOND" 'pendingOwner()(address)' --rpc-url "$RPC"
 - Confirm:
 ```bash
 cast call "$DIAMOND" 'owner()(address)' --rpc-url "$RPC"; cast call "$DIAMOND" 'pendingOwner()(address)' --rpc-url "$RPC"
-cast call "$DIAMOND" 'setPaused(bool)' true --from $DEPLOYER --rpc-url "$RPC"
+cast call "$DIAMOND" 'pause()' --from $DEPLOYER --rpc-url "$RPC"
 ```
 - You see `owner()` = `OWNER_SAFE`, `pendingOwner()` = `0x0000…0000`, and the last call reverts `not the owner`.
 - If the Safe cannot accept (wrong address, a Safe on another chain): the deployer is still owner.
@@ -340,6 +342,7 @@ sudo tee -a /opt/ledgerwatch/env > /dev/null <<'EOF'
 LEDGER_WATCH_RPC=FILL
 LEDGER_WATCH_DIAMOND=FILL
 LEDGER_WATCH_SOURCES=<LEDGER_PUBLIC_URL>/leaves,http://<node>:7044/v1/ledger/leaves
+LEDGER_WATCH_EVIDENCE_SOURCES=<LEDGER_PUBLIC_URL>/evidence,http://<node>:7044/v1/ledger/evidence
 LEDGER_WATCH_STATUS_ADDR=127.0.0.1:7150
 LEDGER_WATCH_POLL=30s
 EOF
@@ -403,7 +406,7 @@ and the network row), `preflight.sh`, then start.
 | Lost | Do |
 |---|---|
 | The node box | New box: N2-N8 with the same `.env` and the newest dump restored (above). The Clef server and the chain are untouched. Never run the old and the new node at once: one key, two nodes, their transactions replace each other |
-| The database, no dump | Pause first (owner Safe `setPaused(true)`): the node's record of charges since the last root is gone. Start on a fresh database with `CHAIN_SYNC_BLOCK` = the deploy block; it rebuilds miners and roots from the chain. Unpause once `/v1/ledger/roots` shows the active root |
+| The database, no dump | Pause first (owner Safe `pause()`): the node's record of charges since the last root is gone. Start on a fresh database with `CHAIN_SYNC_BLOCK` = the deploy block; it rebuilds miners and roots from the chain. Unpause once `/v1/ledger/roots` shows the active root |
 | The database, dump one epoch old | Restore it, then N5 (it adds any migration the dump lacks). The node re-reads the chain from the last block in the restored database, so miners and roots catch up. Charges taken after the dump are not in it: compare `/v1/ledger/roots` with `stateSequence()` before unpausing (report-only: not rehearsed, no epoch closed in the fork run) |
 | The node key (Clef server gone, no backup) | Pause, then a new Clef (`init`), `setSettlementOracle` + `setVolumeOracle` from the owner Safe, new `VALIDATOR_ADDRESS` in `.env`, restart, unpause |
 | The guardian key | Owner Safe `setLedgerGuardian(<new>)`; new key in `/opt/ledgerwatch/env` (K2); restart the watcher |
@@ -430,8 +433,8 @@ and the network row), `preflight.sh`, then start.
 | Deployer key leaked after the handover | Nothing: it can call no owner function | Move its leftover ETH out |
 | Root not sent (`/v1/ledger/roots` stays `built` past `sends at`) | `SIG.settle_hold` red; log `settlement transaction would revert` or a Clef error | The log line says why: Clef down, paused, gas, block spacing ([troubleshooting.md](../troubleshooting.md)) |
 | Root not activated N min after due | Watcher alert `root <seq> not activated <N> min after it was due`; `/v1/ledger/roots` stays `accepted` | The keeper (in the node, every 15 s) is down or stuck: check the node runs and its log for `activateLedger`. Anyone can activate it: `cast send $DIAMOND 'activateLedger(uint64)' <seq>` from any funded wallet |
-| Watcher challenged a root or sent `guardianHalt` | Diamond paused, pending roots vetoed, watcher alert | [runbook §5](../mainnet-runbook.md): read the alert; rotate the node key if it may be stolen; owner Safe `setPaused(false)` |
-| Node key leaked | `EntitlementRootsProposed` for an epoch the node did not build | Owner Safe: `setPaused(true)`, `vetoEntitlementRootsThrough(<stateSequence>)`; `setup-server.sh rotate`; `setSettlementOracle` + `setVolumeOracle`; restart the node; `setPaused(false)` |
+| Watcher challenged a root or sent `guardianHalt` | Diamond paused, pending roots vetoed, watcher alert | [runbook §5](../mainnet-runbook.md): read the alert; rotate the node key if it may be stolen; owner Safe `unpause()` |
+| Node key leaked | `EntitlementRootsProposed` for an epoch the node did not build | Owner Safe: `pause()`, `vetoEntitlementRootsThrough(<stateSequence>)`; `setup-server.sh rotate`; `setSettlementOracle` + `setVolumeOracle`; restart the node; `unpause()` |
 | Owner Safe compromised | Admin events you did not make (`audit.sh` pages) | No on-chain fix: the owner can upgrade anything. Prevent it: threshold 2+, signers on separate devices |
 
 ## 8. Rehearse on a fork

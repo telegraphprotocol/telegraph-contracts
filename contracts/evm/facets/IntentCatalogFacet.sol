@@ -227,6 +227,22 @@ contract IntentCatalogFacet {
         emit RegisterIntentUsdSet(usd);
     }
 
+    /// @notice Register an intent the registration approver signed for the
+    ///         caller (EIP-712 ApproveIntent over keccak256 of
+    ///         abi.encode(intent, description, spec)). Adds it as approveIntent
+    ///         does, rejecting any pending proposal for the name (bond
+    ///         returned). No bond while the migration is open; after it, the
+    ///         proposal bond is taken and released on the normal delay.
+    function registerIntentApproved(
+        string calldata intent,
+        string calldata description,
+        LibIntentCatalog.Spec calldata spec,
+        uint256 deadline,
+        bytes calldata approval
+    ) external {
+        LibIntentProposalOps.registerApproved(intent, description, spec, deadline, approval);
+    }
+
     // ── Proposals ────────────────────────────────────────────────────────────
 
     /// @notice Propose an intent (anyone), posting the proposal bond. Calling
@@ -252,7 +268,8 @@ contract IntentCatalogFacet {
         LibIntentProposalOps.finishApproval(intent, proposer, bond);
     }
 
-    /// @notice Reject a proposal. Admin only.
+    /// @notice Reject a proposal. Admin only. Its bond is returned, or with
+    ///         keepBondOnReject added to the protocol fees (claimProtocolFees).
     function rejectIntent(string calldata intent) external {
         LibIntentProposalOps.rejectIntent(intent);
     }

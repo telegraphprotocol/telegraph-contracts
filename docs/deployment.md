@@ -32,10 +32,12 @@ Copy `.env.example` to `.env` and fill in:
 | `DAEMON_CYCLE_INTERVAL` | No | Collector daemon cycle interval (e.g., `30m`) |
 | `VALIDATOR_KEY` | Yes* | Signs `submitEpoch` (with the ledger root), `activateLedger` and `setIntentVolumes`. *Or `VALIDATOR_SIGNER_URL` + `VALIDATOR_ADDRESS` to sign through Clef (required on mainnet; see mainnet-runbook.md §1.1) |
 | `EPOCH_DURATION_SECONDS` | No | Epoch (block) length in seconds (default `28800`, 8 h; at most `259200`; quiet epochs are skipped). Lower for testing |
-| `LEDGER_PUBLISH_DIR`, `LEDGER_PUBLIC_URL` | No | Where the node writes each ledger root's leaf file, and the public URL that folder is synced to (the watcher and the withdrawal fallback read it). See [dev-docs/env.md](dev-docs/env.md) |
+| `LEDGER_PUBLISH_DIR`, `LEDGER_PUBLIC_URL` | No | Where the node writes each ledger root's leaf file and each epoch's evidence file, and the public URL that folder is synced to (the watcher and the withdrawal fallback read it). See [dev-docs/env.md](dev-docs/env.md) |
 | `BOND_FROM_ESCROW` | No | `true` turns on `POST /v1/escrow/bond-attestation` (bonds paid from escrow). The diamond's `bondFromEscrowConfig()` must name this node's key as attester; apply migration 0049 first. Only ONE node may run it with the attester key: the holds live in that node's database, so a second node co-signing with the same key cannot see them and could vouch for the same money twice. Default off |
 | `MIN_NODE_WEI` | No | Node key balance below which `/readyz` lists `node_gas` as degraded (default `10000000000000000`, 0.01 ETH) |
 | `OPS_LISTEN_ADDR` | No | Private listener for `GET /ops/status.json` (default `127.0.0.1:7149`, `off` disables). Keep it off the public interface |
+| `DISCORD_ALERT_WEBHOOK_URL` | No | Discord webhook for operator alerts (database down, refused delivery, stuck epoch close). Empty turns them off |
+| `ALERT_SOURCE` | No | Node name shown on every Discord alert (default: host name) |
 | `OPS_TOKEN` | No | Bearer token `/ops/status.json` requires when set (32+ random bytes) |
 | `DELIVERY_JOURNAL_PATH` | No | On-disk spill for billed deliveries the database refuses (default `data/delivery-journal.jsonl`). Put it on a volume that survives restarts; the node replays it into Postgres on its own |
 | `BLOCK_FINALITY_TAG` | No | Block tag the listener follows: `safe` (default), `finalized`, or `latest` |
@@ -76,6 +78,10 @@ psql "$POSTGRES_DSN" -f schema.sql
 # Then every migration, in filename order — schema.sql is a frozen baseline
 # and no longer carries changes made after it (see docs/dev-docs/migration.md)
 for f in migrations/*.sql; do psql "$POSTGRES_DSN" -f "$f"; done
+# (all are idempotent; `scripts/ops/db-init.sh` does the same)
+# Apply BEFORE starting a new binary. This release needs 0066_delivery_dead_letters.sql and
+# 0067_epoch_close_audit.sql. The node does not run migrations itself: mainnet refuses to start on a
+# schema that is behind, other networks log it and post a Discord alert at start.
 
 # Ensure ownership of all tables
 sudo -u postgres psql -d telegraph -c "ALTER TABLE <table> OWNER TO telegraph;"
@@ -248,8 +254,10 @@ USDC_ADDRESS=0x036CbD53842c5426634e7929541eC2318f3dCF7e GENESIS_BLS_BYPASS=true 
 forge script script/DeployProd.s.sol:DeployProd --rpc-url $EVM_HTTP_URL --broadcast --slow --skip-simulation --gas-estimate-multiplier 110
 ```
 
-Without `VALIDATOR_BLS_PUBKEY_HEX` the script refuses to deploy unless
-`GENESIS_BLS_BYPASS=true` is set: the bypass is never on by default.
+`GENESIS_BLS_BYPASS=true` turns the BLS bypass on, on the test chains (31337, 11155111, 84532)
+only; it is never on by default. A live chain refuses it (decision 2): there DeployProd
+approves the seat of `VALIDATOR_MANAGER`, and `script/SeatValidator.s.sol` registers our
+validator with its BLS proof (docs/ops/contracts.md, "Base deploy").
 
 Left unset, the script deploys a publicly mintable mock so local and Anvil runs work
 unchanged. That default is fine for development and useless for anything else:

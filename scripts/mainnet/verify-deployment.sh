@@ -50,13 +50,25 @@ if [ "$LIVE" = 1 ]; then
         else check "${role%%:*} is not the owner" ok ok; fi
     done
     CODE=$(cast code "$OWNER" --rpc-url "$RPC" 2>/dev/null)
-    if [ -n "$CODE" ] && [ "$CODE" != 0x ]; then check "owner is a contract (the Safe)" ok ok
-    else check "owner is a contract (the Safe)" "${CODE:-unreadable}" "a Safe"; fi
-    T=$(call "$OWNER" 'getThreshold()(uint256)')
-    if [ "${T:-0}" -ge 2 ] 2>/dev/null; then echo "  ok   owner Safe threshold $T"
-    else echo "  FAIL owner Safe threshold '${T:-unreadable}': must be at least 2"; fail=1; fi
+    if [ -n "$CODE" ] && [ "$CODE" != 0x ]; then check "owner is a contract (Safe or AccessManager)" ok ok
+    else check "owner is a contract (Safe or AccessManager)" "${CODE:-unreadable}" "a contract"; fi
+    if [ -n "$(call "$OWNER" 'ADMIN_ROLE()(uint64)')" ]; then
+        # Route C (Base): the AccessManager owns the diamond; tier 1 holds its admin role behind a 48 h delay.
+        echo "  ok   owner is an AccessManager"
+        if [ "$(get tier1Root)" != null ]; then
+            R=$(cast call "$OWNER" 'hasRole(uint64,address)(bool,uint32)' 0 "$(get tier1Root)" --rpc-url "$RPC" 2>/dev/null | awk '{print $1}' | xargs)
+            [ "${R%% *}" = true ] && [ "${R##* }" -ge 172800 ] 2>/dev/null && echo "  ok   tier 1 root is the manager's admin, delay ${R##* } s" \
+                || { echo "  FAIL tier 1 root admin role: '$R' (want true, delay >= 172800)"; fail=1; }
+        fi
+        [ "$(get deployer)" != null ] && check "deployer is not the manager's admin" \
+            "$(call "$OWNER" 'hasRole(uint64,address)(bool,uint32)' 0 "$(get deployer)")" false
+    else
+        T=$(call "$OWNER" 'getThreshold()(uint256)')
+        if [ "${T:-0}" -ge 2 ] 2>/dev/null; then echo "  ok   owner Safe threshold $T"
+        else echo "  FAIL owner Safe threshold '${T:-unreadable}': must be at least 2"; fail=1; fi
+    fi
 fi
-# Live chains need the veto window: BLS is bypassed at launch, so it limits a stolen node key.
+# Live chains need the veto window: with one validator it limits a stolen node key.
 DELAY=$(cast call "$D" 'entitlementProposal(uint256)(uint64,uint64,bool,uint64)' 0 --rpc-url "$RPC" 2>/dev/null | sed -n 4p | awk '{print $1}')
 if [ "$LIVE" = 1 ]; then
     if [ "${DELAY:-0}" -ge 21600 ] 2>/dev/null; then echo "  ok   activation delay $DELAY s"
@@ -77,18 +89,18 @@ if [ "$LIVE" = 1 ] || [ "${VERIFY_VALUES:-0}" = 1 ]; then
     check "job callback gas" "$(vals 'protocolParams()(uint32,uint32,uint32,uint32,uint32,uint64,uint64,uint16,uint16,uint16)' | cut -d, -f4)" "$(want JOB_CALLBACK_GAS=500000)"
     check "protocol params" "$(vals 'protocolParams()(uint32,uint32,uint32,uint32,uint32,uint64,uint64,uint16,uint16,uint16)')" \
         "$(want WITHDRAW_BLOCKS=2 WITHDRAW_FALLBACK_SECONDS=604800 JOB_CANCEL_DELAY_SECONDS=3600 JOB_CALLBACK_GAS=500000 UNBOND_PERIOD_SECONDS=1814400 \
-                MINER_MIN_PRICE_USDC=10000 VALIDATOR_MIN_STAKE_USD=0 VALIDATOR_BPS=2000 EVALUATOR_BPS=4000 ADAPTER_BPS=3750)"
+                MINER_MIN_PRICE_USDC=1000 VALIDATOR_MIN_STAKE_USD=0 VALIDATOR_BPS=2000 EVALUATOR_BPS=4000 ADAPTER_BPS=3750)"
     check "miner bond params" "$(vals 'minerBondParams()(uint64,uint64,uint64,uint32,uint32)')" \
-        "$(want MINER_BOND_USDC=1000000 MINER_BOND_ADDITIONAL_USDC=100000 MINER_BOND_BULK_USDC=70000 MINER_BOND_FULL_PRICE_INTENTS=9 BOND_RELEASE_DELAY_SECONDS=172800)"
-    check "entity bonds" "$(vals 'entityBonds()(uint64,uint64,uint256,uint256)' | cut -d, -f1-2)" "$(want ADAPTER_BOND_USDC=100000 CONTRIBUTOR_BOND_USDC=1000000)"
+        "$(want MINER_BOND_USDC=1000000 MINER_BOND_ADDITIONAL_USDC=100000 MINER_BOND_BULK_USDC=100000 MINER_BOND_FULL_PRICE_INTENTS=9 BOND_RELEASE_DELAY_SECONDS=172800)"
+    check "entity bonds" "$(vals 'entityBonds()(uint64,uint64,uint256,uint256)' | cut -d, -f1-2)" "$(want ADAPTER_BOND_USDC=1000000 CONTRIBUTOR_BOND_USDC=1000000)"
     check "intent proposal params" "$(vals 'intentProposalParams()(uint64,bool)')" "$(want INTENT_PROPOSAL_BOND_USDC=1000000 INTENT_PROPOSAL_KEEP_ON_REJECT=false)"
     check "intent registration bond" "$(vals 'registerIntentUsd()(uint64)')" "$(want INTENT_REGISTER_BOND_USDC=1000000)"
     check "demand tiers" "$(vals 'getDemandTiers()(uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256)')" \
-        "$(want DEMAND_TIER_THRESHOLDS=1000,10000,100000,1000000 DEMAND_TIER_MULTIPLIERS_BPS=15000,25000,50000,100000)"
+        "$(want DEMAND_TIER_THRESHOLDS=1000,10000,100000,1000000 DEMAND_TIER_MULTIPLIERS_BPS=10000,10000,10000,10000)"
     check "default charge limit" "$(vals 'chargeLimitOf(address)(uint256)' 0x0000000000000000000000000000000000000001)" "$(want AGENT_CHARGE_LIMIT_USDC=1000000000)"
     check "ledger charge cap" "$(vals 'ledgerTotals()(uint256,uint256,uint256,uint256,uint256)' | cut -d, -f5)" "$(want LEDGER_CHARGE_CAP_USDC=5000000000)"
-    check "block spacing" "$(vals 'minBlockSpacing()(uint256)')" "$(want BLOCK_MIN_SPACING_SECONDS=14400)"
-    check "activation delay value" "${DELAY:-unreadable}" "$(want ENTITLEMENT_ACTIVATION_DELAY=21600)"
+    check "block spacing" "$(vals 'minBlockSpacing()(uint256)')" "$(want BLOCK_MIN_SPACING_SECONDS=21600)"
+    check "activation delay value" "${DELAY:-unreadable}" "$(want ENTITLEMENT_ACTIVATION_DELAY=43200)"
     CAP=$(vals 'gasRefundMaxPrice()(uint256)')
     check "gas refund cap" "$CAP" "$(want GAS_REFUND_MAX_PRICE_WEI=$REFUND_WEI)"
     check "gas refund overhead" "$(vals 'gasRefundOverhead()(uint256)')" "$(want GAS_REFUND_OVERHEAD=36000)"
@@ -101,7 +113,8 @@ if [ "$LIVE" = 1 ] || [ "${VERIFY_VALUES:-0}" = 1 ]; then
         *)    echo "  FAIL gas refund cap ${CAP:-unreadable} vs base fee ${BASE:-unreadable}: under it every refund is short"; fail=1 ;;
     esac
     check "param bounds (defaults stay)" "$(vals 'paramBounds()(uint256,uint256,uint256,uint256)')" 100000,1000000000000,100000000,2000
-    check "BLS bypass (epoch, job)" "$(vals 'blsBypass()(bool,bool)')" true,true
+    BYPASS=false; [ "$LIVE" != 1 ] && [ "${GENESIS_BLS_BYPASS:-}" = true ] && BYPASS=true
+    check "BLS bypass (epoch, job)" "$(vals 'blsBypass()(bool,bool)')" "$BYPASS,$BYPASS"
     check "volume oracle is the node key" "$(call "$D" 'volumeOracle()(address)')" "$(echo "${VOLUME_ORACLE:-$(get settlementOracle)}" | tr 'A-F' 'a-f')"
     [ "$(get ledgerGuardian)" != null ] && check "ledger guardian" "$(call "$D" 'ledgerGuardian()(address)')" "$(get ledgerGuardian)"
     check "admin import not routed" "$(call "$D" 'facetAddress(bytes4)(address)' 0x39d1882d)" 0x0000000000000000000000000000000000000000

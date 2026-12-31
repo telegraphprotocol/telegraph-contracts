@@ -71,6 +71,7 @@ library LibValidatorSetOps {
         require(ds.validatorsByManager[operatorKey].managerKey == address(0), "operator key is a manager");
         require(ds.operatorToManager[msg.sender] == address(0), "manager key is an operator");
         require(blsPubkey.length == BLS.G2_BYTES, "bad pubkey length");
+        LibValidatorHandoffOps.useOperatorConsent(operatorKey);
 
         // Full list: evict the lowest-staked profile (refunding its stake)
         // if this registration outbids it, rather than locking out every

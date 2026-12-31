@@ -958,8 +958,7 @@ contract MinerRegistryFacetTest is Test {
         facet.removeIntent("CHAT_COMPLETION");
     }
 
-    function test_RemoveIntent_RevertsNotPresent() public {
-        vm.expectRevert("MinerRegistryFacet: intent not present");
+    function test_RemoveIntent_NotPresentOnlyBlocksTheName() public {
         facet.removeIntent("NOT_A_REAL_INTENT");
     }
 

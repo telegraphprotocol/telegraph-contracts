@@ -115,6 +115,18 @@ contract IntentHijackTest is AdvBase {
         assertFalse(MinerRegistryFacet(diamond).isCanonicalIntent(NAME));
     }
 
+    /// Retiring just before removeIntent lands does not free the name (PR #527 review).
+    function test_retireFirstDoesNotDodgeGovernanceRemoval() public {
+        _squat();
+        vm.prank(attacker);
+        IntentCatalogFacet(diamond).retireIntent(NAME);
+        vm.prank(owner);
+        MinerRegistryFacet(diamond).removeIntent(NAME);
+        vm.prank(attacker);
+        vm.expectRevert("IntentCatalog: removed by governance");
+        IntentCatalogFacet(diamond).registerIntent(NAME, "junk", _fxEurSpec());
+    }
+
     /// GHSA-c398 and others: a governance removal sticks until the admin adds the name again.
     function test_removedIntentCannotBeReRegistered() public {
         _adminAdds();

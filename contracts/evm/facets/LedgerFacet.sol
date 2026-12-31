@@ -125,7 +125,7 @@ contract LedgerFacet {
     function activateLedger(uint64 seq) external {
         uint256 startGas = gasleft();
         LibLedgerActivationOps.activate(seq, true);
-        LibGasRefundOps.refund(startGas); // the node key's gas, from the Gas Subsidy Pool
+        LibGasRefundOps.refund(startGas - gasleft()); // the node key's gas, from the Gas Subsidy Pool
     }
 
     /// @notice The guardian (the watcher's key) vetoes every pending root and

@@ -9,6 +9,7 @@ import "../evm/facets/core/DiamondProxyInit.sol";
 import "../evm/interfaces/diamond/IDiamondCut.sol";
 import "../evm/interfaces/diamond/IDiamondLoupe.sol";
 import "../script/SetDiamondProxyAbi.s.sol";
+import "../script/DeployProd.s.sol";
 
 /// A diamond as SetDiamondProxyAbi sees it: facets() lists these selectors, diamondCut runs the init.
 contract LoupeMock {
@@ -27,6 +28,20 @@ contract LoupeMock {
     function diamondCut(IDiamondCut.FacetCut[] calldata, address init, bytes calldata data) external {
         (bool ok,) = init.delegatecall(data);
         require(ok, "init failed");
+    }
+}
+
+contract StubDeployHarness is DeployProd {
+    function deploy() external returns (address) {
+        bytes memory init = abi.encodeWithSelector(
+            AdminFacet.initializeDiamond.selector, "Base", 8453, "Telegraph", "MSG", address(0), 0
+        );
+        address d = _deployDiamond(_deployFacetsAndBuildCuts(), address(this), init);
+        // DeployProd.run adds PricingFacet in its own cut.
+        IDiamondCut.FacetCut[] memory cut = new IDiamondCut.FacetCut[](1);
+        cut[0] = _toCut(address(new PricingFacet()), getPricingSelectors());
+        IDiamondCut(d).diamondCut(cut, address(0), "");
+        return d;
     }
 }
 
@@ -95,6 +110,34 @@ contract DiamondABITest is Test {
             }
             assertTrue(found, string.concat("not routed by the diamond: ", have[i]));
         }
+    }
+
+    // The other tests compare the stub to the committed list only, so a list left behind by the code passed them.
+    function test_listIsWhatDeployProdRoutes() public {
+        (bytes4[] memory sels, string[] memory sigs) = _listed();
+        IDiamondLoupe.Facet[] memory fs = IDiamondLoupe(new StubDeployHarness().deploy()).facets();
+        uint256 routed;
+        for (uint256 i; i < fs.length; i++) {
+            for (uint256 j; j < fs[i].functionSelectors.length; j++) {
+                bytes4 sel = fs[i].functionSelectors[j];
+                bool found;
+                for (uint256 k; k < sels.length && !found; k++) {
+                    found = sels[k] == sel;
+                }
+                assertTrue(found, string.concat("routed, not listed: ", vm.toString(abi.encodePacked(sel))));
+                routed++;
+            }
+        }
+        for (uint256 k; k < sels.length; k++) {
+            bool found;
+            for (uint256 i; i < fs.length && !found; i++) {
+                for (uint256 j; j < fs[i].functionSelectors.length && !found; j++) {
+                    found = fs[i].functionSelectors[j] == sels[k];
+                }
+            }
+            assertTrue(found, string.concat("listed, not routed: ", sigs[k]));
+        }
+        assertEq(routed, sels.length);
     }
 
     function test_unknownSelectorReverts() public {

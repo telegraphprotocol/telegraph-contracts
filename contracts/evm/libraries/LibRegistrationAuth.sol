@@ -24,9 +24,10 @@ import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 ///
 /// Migration import. An admin may copy miners from another deployment with
 /// their original owners and registration ids, until the
-/// migration is closed, which is for good. The owner pays nothing (the admin
-/// pays the bond, which is the owner's) and keeps full control: the copy is an ordinary registration it can
-/// update or end, and an import cannot stop it registering anything itself.
+/// migration is closed, which is for good. Nobody pays a bond for a copy (bonds
+/// start when the migration closes) and its owner keeps full control: the copy
+/// is an ordinary registration it can update or end, and an import cannot stop
+/// it registering anything itself.
 ///
 /// Own diamond storage slot. Append-only once deployed.
 library LibRegistrationAuth {

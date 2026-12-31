@@ -15,6 +15,7 @@ library LibValidatorHandoffOps {
     event ManagerHandoffProposed(address indexed managerKey, address indexed newManagerKey);
     event ManagerHandedOff(address indexed oldManagerKey, address indexed newManagerKey);
     event OperatorKeyRotated(address indexed managerKey, address indexed oldOperatorKey, address indexed newOperatorKey);
+    event OperatorManagerApproved(address indexed operatorKey, address indexed managerKey);
     event ValidatorDescriptionSet(address indexed managerKey, address indexed operatorKey, Description description);
 
     /// Pending manager handoffs (AUD-19): manager key => the key it offered
@@ -23,6 +24,7 @@ library LibValidatorHandoffOps {
 
     struct Handoff {
         mapping(address => address) proposed;
+        mapping(address => address) operatorConsent; // operator key => the manager it lets bind it
     }
 
     function _handoff() private pure returns (Handoff storage h) {
@@ -91,12 +93,28 @@ library LibValidatorHandoffOps {
             newOperatorKey == msg.sender || ds.validatorsByManager[newOperatorKey].managerKey == address(0),
             "operator key is a manager"
         );
+        useOperatorConsent(newOperatorKey);
 
         address old = p.operatorKey;
         delete ds.operatorToManager[old];
         p.operatorKey = newOperatorKey;
         ds.operatorToManager[newOperatorKey] = msg.sender;
         emit OperatorKeyRotated(msg.sender, old, newOperatorKey);
+    }
+
+    /// @notice The caller, as an operator key, lets `managerKey` bind it once
+    /// (zero withdraws): else any manager could take a key that is not theirs.
+    function approveOperatorManager(address managerKey) external {
+        _handoff().operatorConsent[msg.sender] = managerKey;
+        emit OperatorManagerApproved(msg.sender, managerKey);
+    }
+
+    /// A key that is its own manager consents by sending the transaction.
+    function useOperatorConsent(address operatorKey) internal {
+        if (operatorKey == msg.sender) return;
+        Handoff storage h = _handoff();
+        require(h.operatorConsent[operatorKey] == msg.sender, "operator has not approved this manager");
+        delete h.operatorConsent[operatorKey];
     }
 
     /// BLS pubkeys held by a profile, by keccak256(pubkey): one key backs one
@@ -118,6 +136,15 @@ library LibValidatorHandoffOps {
         BlsKeys storage k = _blsKeys();
         require(!k.used[keccak256(blsPubkey)], "bls key in use");
         k.used[keccak256(blsPubkey)] = true;
+    }
+
+    /// Marks the keys seated before `used` existed; safe to run again.
+    function backfillKeys() internal {
+        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        BlsKeys storage k = _blsKeys();
+        for (uint256 i = 0; i < ds.validatorList.length; i++) {
+            k.used[keccak256(ds.validatorsByManager[ds.validatorList[i]].blsPubkey)] = true;
+        }
     }
 
     /// A manager leaving (withdraw or eviction) or re-registering takes its stale

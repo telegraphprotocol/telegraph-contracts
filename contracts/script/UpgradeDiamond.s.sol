@@ -7,6 +7,7 @@ import "./UpgradeGuard.sol";
 import "../evm/facets/RevenueFacet.sol";
 import "../evm/facets/EntitlementFacet.sol";
 import "../evm/facets/core/DiamondProxyInit.sol";
+import "../evm/facets/core/BlsKeyBackfillInit.sol";
 
 /**
  * @title UpgradeDiamond
@@ -49,6 +50,9 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
         bytes4[] sels;
     }
 
+    /// Run with the ValidatorRegistryFacet cut (the last); unset under DRY_RUN.
+    address internal keyInit;
+
     function upgrade() external {
         uint256 pk = vm.envOr("PRIVATE_KEY", uint256(0));
         _upgrade(
@@ -88,7 +92,8 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
             require(ok, "UpgradeDiamond: pause failed");
         }
         for (uint256 g = 0; g < cuts.length; g++) {
-            IDiamondCut(diamond).diamondCut(cuts[g], address(0), "");
+            (address init, bytes memory data) = _initFor(g, cuts.length);
+            IDiamondCut(diamond).diamondCut(cuts[g], init, data);
         }
         if (pause) SettlementFacet(diamond).unpause();
         vm.stopBroadcast();
@@ -124,6 +129,11 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
             : abi.encodeWithSignature("setPaused(bool)", true);
     }
 
+    function _initFor(uint256 g, uint256 n) internal view returns (address, bytes memory) {
+        if (g != n - 1) return (address(0), "");
+        return (keyInit, abi.encodeCall(BlsKeyBackfillInit.init, ()));
+    }
+
     /// One Safe transaction per cut; the first pauses, the last unpauses.
     function _writeSafeCuts(address diamond, address safe, IDiamondCut.FacetCut[][] memory cuts) internal {
         bool pause = cuts.length > 1 && !SettlementFacet(diamond).paused();
@@ -135,7 +145,8 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
             bytes[] memory calls = new bytes[](1 + (first ? 1 : 0) + (last ? 1 : 0));
             uint256 k;
             if (first) calls[k++] = _pauseCall(diamond);
-            calls[k++] = abi.encodeCall(IDiamondCut.diamondCut, (cuts[g], address(0), ""));
+            (address init, bytes memory data) = _initFor(g, cuts.length);
+            calls[k++] = abi.encodeCall(IDiamondCut.diamondCut, (cuts[g], init, data));
             if (last) calls[k] = abi.encodeCall(SettlementFacet.unpause, ());
             _safeFile(
                 string.concat(dir, "/", vm.toString(g + 1), "-of-", vm.toString(cuts.length), ".json"),
@@ -197,6 +208,7 @@ contract UpgradeDiamond is DeployProd, SafeTx, UpgradeGuard {
         w[16] = Want(dry ? address(1) : address(new LedgerChallengeFacet()), FacetSelectors.getLedgerChallengeSelectors());
         w[17] = Want(dry ? address(1) : address(new EscrowBondFacet()), FacetSelectors.getEscrowBondSelectors());
         w[19] = Want(dry ? address(1) : address(new MinerLifecycleFacet()), FacetSelectors.getMinerLifecycleSelectors());
+        if (!dry) keyInit = address(new BlsKeyBackfillInit());
     }
 
     /// AdminImportFacet only where it is routed: a fresh copy, so its imports run

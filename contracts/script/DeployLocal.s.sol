@@ -510,7 +510,7 @@ contract DeployLocal is Script {
         // the listener handles — that handler could never fire, and a miner
         // wanting to change its YAML URL / fee address / floor price had to
         // deregister and re-register under a new registrationId.
-        bytes4[] memory s = new bytes4[](36);
+        bytes4[] memory s = new bytes4[](37);
         // The USD-fixed bond (LibMinerBond); off until setMinerBondParams.
         s[15] = MinerRegistryFacet.setMinerBondParams.selector;
         s[16] = MinerRegistryFacet.minerBondParams.selector;
@@ -552,6 +552,7 @@ contract DeployLocal is Script {
         s[33] = MinerRegistryFacet.removePrefix.selector;
         s[34] = MinerRegistryFacet.setIntentKinds.selector;
         s[35] = MinerRegistryFacet.requalifyMiner.selector;
+        s[36] = MinerRegistryFacet.disableRegistrationApprovals.selector;
         return s;
     }
 

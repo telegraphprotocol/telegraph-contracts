@@ -23,6 +23,8 @@ contract ValidatorStakeTokenTest is AdvBase {
 
         uint256 owed = TreasuryFacet(diamond).obligations(address(usdc));
         usdc.mint(manager, 1e6);
+        vm.prank(operator);
+        ValidatorRegistryFacet(diamond).approveOperatorManager(manager);
         vm.startPrank(manager);
         usdc.approve(diamond, 1e6);
         vm.expectRevert("stake below minimum");

@@ -70,6 +70,9 @@ library LibMinerBond {
         // Released USDC whose wait was over when a later release came
         // (appended; audit L1). Withdrawable at once.
         mapping(address => uint256) unlocked;
+        // Appended. Registrations imported while the migration was open: they
+        // owe no bond until deregistered and registered again.
+        mapping(uint256 => bool) bondFree;
     }
 
     function layout() internal pure returns (Layout storage l) {

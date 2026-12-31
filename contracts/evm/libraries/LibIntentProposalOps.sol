@@ -6,6 +6,8 @@ import "./LibProtocolFees.sol";
 import "./LibDiamond.sol";
 import "./LibIntentCatalog.sol";
 import "./LibMinerBond.sol";
+import "./LibIntentLandingOps.sol";
+import "./LibRegistrationAuth.sol";
 
 /// @title LibIntentProposalOps
 /// @notice The bodies of IntentCatalogFacet's proposals: anyone proposes an
@@ -28,6 +30,9 @@ library LibIntentProposalOps {
     uint8 internal constant REJECTED = 2;
     uint8 internal constant WITHDRAWN = 3;
 
+    bytes32 internal constant APPROVE_INTENT_TYPEHASH =
+        keccak256("ApproveIntent(address registrant,bytes32 payloadHash,uint256 deadline)");
+
     /// @notice Propose an intent. Proposing again while it is pending edits
     /// the proposal (only its proposer can, and no further bond is taken).
     function proposeIntent(string calldata intent, string calldata description, LibIntentCatalog.Spec calldata spec)
@@ -47,6 +52,47 @@ library LibIntentProposalOps {
         p.description = description;
         LibIntentCatalog.store(p.spec, spec);
         emit IntentProposed(intent, msg.sender, description, spec, p.bond);
+    }
+
+    /// @notice registerIntentApproved: the registration approver signed exactly
+    /// this intent for the caller. A pending proposal for the name is rejected
+    /// with its bond returned, so proposing cannot block an approval. After the
+    /// migration the proposal bond is posted and released at once, as an
+    /// approved proposal's is.
+    function registerApproved(
+        string calldata intent,
+        string calldata description,
+        LibIntentCatalog.Spec calldata spec,
+        uint256 deadline,
+        bytes calldata approval
+    ) external {
+        LibRegistrationAuth.consume(
+            keccak256(
+                abi.encode(
+                    APPROVE_INTENT_TYPEHASH, msg.sender, keccak256(abi.encode(intent, description, spec)), deadline
+                )
+            ),
+            deadline,
+            approval
+        );
+        bytes32 key = keccak256(bytes(intent));
+        LibIntentCatalog.Layout storage l = LibIntentCatalog.layout();
+        require(!DiamondStorage.getStorage().isCanonicalIntentSet[key], "IntentCatalog: intent exists");
+        require(!LibRegistrationAuth.layout().removedIntents[key], "IntentCatalog: removed by governance");
+        LibIntentCatalog.checkIntent(intent, description, spec);
+        require(
+            l.specOwner[LibIntentCatalog.fingerprint(LibIntentCatalog.kindOf(intent), description, spec)] == bytes32(0),
+            "IntentCatalog: duplicate spec"
+        );
+        if (l.proposals[key].proposer != address(0)) {
+            (address proposer, uint256 bond) = _takeProposal(intent);
+            _returnBond(proposer, bond);
+            emit IntentProposalResolved(intent, proposer, REJECTED, bond);
+        }
+        LibIntentLandingOps.land(intent, description, spec);
+        if (LibRegistrationAuth.layout().migrationClosed) {
+            _returnBond(msg.sender, LibMinerBond.post(LibMinerBond.layout(), msg.sender, l.proposalUsd));
+        }
     }
 
     function withdrawProposal(string calldata intent) external {
@@ -72,7 +118,7 @@ library LibIntentProposalOps {
     }
 
     /// @notice Reject a proposal. The bond goes back unless keepBondOnReject,
-    /// in which case it stops being owed and the treasury can take it.
+    /// in which case it is added to the protocol fees, paid by claimProtocolFees().
     function rejectIntent(string calldata intent) external {
         _onlyAdmin();
         (address proposer, uint256 bond) = _takeProposal(intent);

@@ -160,6 +160,24 @@ contract GasRefundTest is FlywheelFixture {
         assertLe(refund, cost, "refund exceeds what settling cost the node key");
     }
 
+    /// A high gas limit earns nothing: the 1/64 a delegatecall holds back is not gas used.
+    function test_gasRefund_neverExceedsTheNetCost_activateLedger() public {
+        _setCap(100 gwei);
+        _setDelay(1 hours);
+        _settle(1, LibEntitlement.protocolStateRoot(_emptyRoots()), 0);
+        vm.warp(vm.getBlockTimestamp() + 1 days);
+        vm.txGasPrice(10 gwei);
+        vm.cool(diamond);
+        uint256 before = keeper.balance;
+        vm.startStateDiffRecording();
+        vm.prank(keeper);
+        LedgerFacet(diamond).activateLedger{gas: 15_000_000}(1);
+        uint256 cost = _netCost(10 gwei);
+        uint256 refund = keeper.balance - before;
+        assertGt(refund, 0);
+        assertLe(refund, cost, "refund exceeds what activating cost the node key");
+    }
+
     function test_gasRefund_onlyTheOwnerSetsTheCap() public {
         vm.prank(address(0xBAD));
         vm.expectRevert();

@@ -381,10 +381,9 @@ contract MinerBondTest is FlywheelFixture {
 
     // ── Migration and relaying ───────────────────────────────────────────────
 
-    /// A miner copied from another deployment gets its bond from the admin, in
-    /// the owner's name: the owner pays nothing, and ending the copy releases
-    /// the USDC to the owner, who can withdraw it.
-    function test_bond_importIsPaidByTheAdminForTheOwner() public {
+    /// A miner copied while the migration is open takes no bond from anyone,
+    /// and ending it releases nothing (#574).
+    function test_bond_importTakesNone() public {
         _ready();
         _fund(address(this), 100e6); // the admin
         uint256 adminBefore = usdc.balanceOf(address(this));
@@ -398,23 +397,18 @@ contract MinerBondTest is FlywheelFixture {
             minPriceUsdc: 10_000,
             supportedIntents: _intents(3)
         });
-        (uint256 usd, uint256 m) = _quote(3);
         uint256 held = usdc.balanceOf(diamond);
         MinerRegistryFacet(diamond).importMiners(batch);
-        assertEq(usdc.balanceOf(address(this)), adminBefore - m, "the admin paid the bond");
+        assertEq(usdc.balanceOf(address(this)), adminBefore, "the admin paid nothing");
         assertEq(usdc.balanceOf(miner), 0, "the owner paid nothing");
-        assertEq(usdc.balanceOf(diamond), held + m, "the diamond holds it");
+        assertEq(usdc.balanceOf(diamond), held);
         (uint256 bUsd, uint256 bM) = MinerRegistryFacet(diamond).minerBond(7);
-        assertEq(bUsd, usd);
-        assertEq(bM, m);
+        assertEq(bUsd + bM, 0);
 
         vm.prank(miner);
         MinerRegistryFacet(diamond).deregisterMiner(7);
         (uint256 released,) = MinerRegistryFacet(diamond).releasedMinerBond(miner);
-        assertEq(released, m, "released to the owner");
-        vm.prank(miner);
-        MinerRegistryFacet(diamond).withdrawMinerBond();
-        assertEq(usdc.balanceOf(miner), m, "the owner withdrew it");
+        assertEq(released, 0);
     }
 
     /// updateMinerFor: the miner pays a bond increase, never the relayer, even

@@ -26,6 +26,15 @@ contract SnapshotLoupe {
     }
 }
 
+/// Seats a profile as code from before the used-key map did.
+contract SeatSeeder {
+    function seed(address manager, bytes calldata blsPubkey) external {
+        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        ds.validatorsByManager[manager].blsPubkey = blsPubkey;
+        ds.validatorList.push(manager);
+    }
+}
+
 contract PlanHarness is UpgradeDiamond {
     function plan(address diamond, bool dry)
         external
@@ -201,6 +210,30 @@ contract UpgradeDiamondLivePlanTest is Test {
         MinerRegistryFacet(d).requalifyMiner(1, "CHAT_COMPLETION");
         vm.expectRevert(bytes("MinerRegistryFacet: not found"));
         MinerLifecycleFacet(d).offerMiner(1, address(2));
+    }
+
+    /// upgrade() marks the BLS keys already seated, so none backs a second seat.
+    function test_upgradeBackfillsSeatedBlsKeys() public {
+        address owner = makeAddr("owner");
+        address d = h.fresh(owner);
+        bytes memory key = new bytes(256);
+        key[0] = 0x01;
+        bytes4[] memory sel = new bytes4[](1);
+        sel[0] = SeatSeeder.seed.selector;
+        IDiamondCut.FacetCut[] memory c = new IDiamondCut.FacetCut[](1);
+        c[0] = IDiamondCut.FacetCut(address(new SeatSeeder()), IDiamondCut.FacetCutAction.Add, sel);
+        vm.startPrank(owner);
+        IDiamondCut(d).diamondCut(c, address(0), "");
+        SeatSeeder(d).seed(address(0xD1), key);
+        c[0] = IDiamondCut.FacetCut(address(0), IDiamondCut.FacetCutAction.Remove, sel);
+        IDiamondCut(d).diamondCut(c, address(0), "");
+        vm.stopPrank();
+        bytes32 used = keccak256(abi.encode(keccak256(key), keccak256("telegraph.validator.bls-key.v1")));
+        assertEq(vm.load(d, used), bytes32(0));
+
+        h.upgradeAs(d, owner);
+
+        assertEq(uint256(vm.load(d, used)), 1, "seated key not marked");
     }
 
     /// The owner key pauses around the cuts, as the Safe files do; a paused diamond stays paused.

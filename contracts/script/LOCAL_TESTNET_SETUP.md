@@ -52,7 +52,7 @@ This script will:
 
 ```bash
 cd /home/mtalhasaleem/MT/TG/FSD/Telegraph/Telegraph
-go run main.go
+go run .
 ```
 
 ### Step 4: Monitor Processing (Terminal 4)

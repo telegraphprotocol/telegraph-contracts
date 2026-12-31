@@ -3,6 +3,7 @@ pragma solidity ^0.8.4;
 
 import "forge-std/Test.sol";
 import "../evm/facets/ValidatorRegistryFacet.sol";
+import "../evm/facets/core/BlsKeyBackfillInit.sol";
 import "../evm/libraries/DiamondStorage.sol";
 import "../evm/test/SimpleERC20.sol";
 import "../evm/libraries/LibDiamond.sol";
@@ -34,6 +35,18 @@ contract ValidatorRegistryHarness is ValidatorRegistryFacet {
     /// can exercise eviction directly without needing a second real BLS
     /// keypair just to drive a full registerValidatorProfile call past
     /// MAX_VALIDATOR_LIST.
+    function __seatWithoutClaim(address manager, bytes memory blsPubkey) external {
+        DiamondStorage.AppStorage storage ds = DiamondStorage.getStorage();
+        ds.validatorsByManager[manager] = DiamondStorage.ValidatorProfile(manager, manager, blsPubkey, 1 ether, false);
+        ds.operatorToManager[manager] = manager;
+        ds.validatorList.push(manager);
+    }
+
+    function __runInit(address init) external {
+        (bool ok,) = init.delegatecall(abi.encodeCall(BlsKeyBackfillInit.init, ()));
+        require(ok, "init failed");
+    }
+
     function __evictLowestStaked(uint256 newStake) external {
         LibValidatorSetOps._evictLowestStaked(DiamondStorage.getStorage(), newStake);
     }
@@ -109,6 +122,12 @@ contract ValidatorRegistryFacetTest is Test {
         machina = new SimpleERC20("Stake", "STK", 18);
         registry.__setMachinaToken(address(machina));
         registry.__openRegistration(); // most tests register as outsiders
+        _consent(registry, operator1, validator1);
+    }
+
+    function _consent(ValidatorRegistryHarness r, address op, address manager) internal {
+        vm.prank(op);
+        r.approveOperatorManager(manager);
     }
 
     // Closed by default: one validator runs the network, and an outsider in
@@ -150,6 +169,7 @@ contract ValidatorRegistryFacetTest is Test {
         vm.expectRevert("validator registration is closed");
         closed.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
 
+        _consent(closed, operator1, validator1);
         vm.startPrank(validator1);
         machina.approve(address(closed), 100 ether);
         closed.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
@@ -283,8 +303,52 @@ contract ValidatorRegistryFacetTest is Test {
         assertEq(registry.getActiveValidators().length, 3);
     }
 
+    /// Nobody is bound as an operator without its own consent (PR #527 review).
+    function test_operatorKeyNeedsItsConsent() public {
+        address x = address(0xB0B2);
+        machina.mint(validator1, 100 ether);
+        vm.startPrank(validator1);
+        machina.approve(address(registry), 100 ether);
+        vm.expectRevert("operator has not approved this manager");
+        registry.registerValidatorProfile(x, PUBKEY_1, POPSIG_1, 100 ether);
+        registry.registerValidatorProfile(validator1, PUBKEY_1, POPSIG_1, 100 ether); // itself: no consent
+        vm.expectRevert("operator has not approved this manager");
+        registry.rotateOperatorKey(x);
+        vm.stopPrank();
+
+        vm.prank(x);
+        registry.approveOperatorManager(address(0xBEEF)); // consent to another manager is not consent to this one
+        vm.prank(validator1);
+        vm.expectRevert("operator has not approved this manager");
+        registry.rotateOperatorKey(x);
+
+        vm.prank(x);
+        registry.approveOperatorManager(validator1);
+        vm.startPrank(validator1);
+        registry.rotateOperatorKey(x);
+        registry.rotateOperatorKey(validator1);
+        vm.expectRevert("operator has not approved this manager"); // one use
+        registry.rotateOperatorKey(x);
+        vm.stopPrank();
+    }
+
+    /// A key seated before the used-key map existed backs no second seat once backfilled.
+    function test_blsKeyBackfillBlocksAPreUpgradeKey() public {
+        registry.__seatWithoutClaim(address(0xD1), PUBKEY_1);
+        BlsKeyBackfillInit init = new BlsKeyBackfillInit();
+        registry.__runInit(address(init));
+        registry.__runInit(address(init)); // idempotent
+        machina.mint(validator1, 100 ether);
+        vm.startPrank(validator1);
+        machina.approve(address(registry), 100 ether);
+        vm.expectRevert("bls key in use");
+        registry.registerValidatorProfile(validator1, PUBKEY_1, POPSIG_1, 100 ether);
+        vm.stopPrank();
+    }
+
     function test_RotateOperatorKey() public {
         machina.mint(validator1, 100 ether);
+        _consent(registry, address(0xB0B2), validator1);
         vm.startPrank(validator1);
         machina.approve(address(registry), 100 ether);
         registry.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
@@ -424,6 +488,7 @@ contract ValidatorRegistryFacetTest is Test {
         vm.prank(validator1);
         vm.expectRevert("not a registered manager");
         registry.rotateOperatorKey(address(0xB0B3));
+        _consent(registry, address(0xB0B3), next);
         vm.prank(next);
         registry.rotateOperatorKey(address(0xB0B3));
         assertTrue(registry.isActiveValidator(address(0xB0B3)));
@@ -828,6 +893,7 @@ contract ValidatorRegistryFacetTest is Test {
         registry.withdraw();
 
         machina.mint(validator1, 100 ether);
+        _consent(registry, operator1, validator1);
         vm.startPrank(validator1);
         machina.approve(address(registry), 100 ether);
         registry.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
@@ -955,6 +1021,7 @@ contract ValidatorRegistryFacetTest is Test {
 
         // Re-registration clears defensively too; the old nominee gets nothing.
         machina.mint(validator1, 100 ether);
+        _consent(registry, operator1, validator1);
         vm.startPrank(validator1);
         machina.approve(address(registry), 100 ether);
         registry.registerValidatorProfile(operator1, PUBKEY_1, POPSIG_1, 100 ether);
@@ -975,6 +1042,7 @@ contract ValidatorRegistryFacetTest is Test {
         registry.registerValidatorProfile(operator1, PUBKEY_X, POPSIG_X_AAA1, 100 ether);
         vm.stopPrank();
 
+        _consent(registry, address(0xB0B9), other);
         vm.startPrank(other);
         machina.approve(address(registry), 200 ether);
         vm.expectRevert("bls key in use");
@@ -1030,6 +1098,9 @@ contract ValidatorRegistryFacetTest is Test {
         vm.expectRevert("operator key is a manager");
         registry.rotateOperatorKey(dummyManager);
         registry.rotateOperatorKey(validator1); // its own manager key is fine
+        vm.stopPrank();
+        _consent(registry, operator1, validator1);
+        vm.startPrank(validator1);
         registry.rotateOperatorKey(operator1);
         vm.stopPrank();
 

@@ -28,11 +28,6 @@ storage `LibIntentCatalog`) has two kinds of entry:
   until the admin adds it back; a name its creator retired can. On a diamond upgraded
   from before this rule, a name its creator retired before the upgrade stays blocked
   until the admin adds it back. A suspended intent cannot be retired
-  (`IntentCatalog: suspended`). A name the admin removed
-  (`removeIntent`) cannot be registered again (`IntentCatalog: removed by governance`)
-  until the admin adds it back; a name its creator retired can. On a diamond upgraded
-  from before this rule, a name its creator retired before the upgrade stays blocked
-  until the admin adds it back. A suspended intent cannot be retired
   (`IntentCatalog: suspended`).
 
 A fresh deployment seeds the names below, plus four appended in 2026-12 (`CRYPTO_YIELD_RATE`, `DNS_RECORD_LOOKUP`, `LOAN_INTEREST_RATE_QUOTE`, `TOKEN_TOTAL_SUPPLY_VERIFY`, deterministic), as **prefixes** (each needs a kind in
@@ -47,7 +42,7 @@ file with `contracts/script/RegisterIntentCatalog.s.sol`
 | `fx_now.json` | `FX_NOW_EUR`, `FX_NOW_CAD`, `FX_NOW_SEK` (spec: mid-market rate) |
 | `weather_check.json` | `WEATHER_CHECK_TEMPERATURE` (spec: current temperature) |
 | `deterministic.json` | `STOCK_PRICE_US_EQUITY`, `CRYPTO_PRICE_USD`, `CURRENCY_EXCHANGE_CONVERT`, `CRYPTO_YIELD_RATE_GENERAL`, `DNS_RECORD_LOOKUP_GENERAL`, `LOAN_INTEREST_RATE_QUOTE_GENERAL`, `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` (specs) |
-| `security.json` | `THREAT_INTELLIGENCE_INDICATOR`, `URL_SCAN_VERDICT`, `MALWARE_DETECTION_HASH`, `CVE_LOOKUP_CVSS` (hybrid) and `SSL_VERIFICATION_CERT` (deterministic): a yes/no or score as the checkable core |
+| `security.json` | `THREAT_INTELLIGENCE_INDICATOR`, `URL_SCAN_VERDICT`, `MALWARE_DETECTION_HASH`, `CVE_LOOKUP_CVSS` (deterministic) and `SSL_VERIFICATION_CERT` (deterministic): a yes/no or score as the checkable core |
 | `judgment.json` | `<PREFIX>_GENERAL` for each of 21 judgment prefixes (no spec) |
 | `e2e_mock_chat.json` | `*_MOCK` judgment intents for the local concurrency e2e |
 
@@ -106,7 +101,8 @@ The two arrays are paired by index. Decode them with a real ABI decoder — spli
 On the Base Sepolia diamond these names were seeded as intents with
 `addIntents(string[], string[])`, and a proposer could add one with
 `addIntentApproved`. Both are gone in the catalog release: genesis seeds
-prefixes (`addPrefixes`), `addIntent` / `addIntents` take a spec, and intents
+prefixes (`addPrefixes`), `addIntent` / `addIntents` take a spec
+(`addIntents(string[] intents, string[] descriptions, Spec[] specs)`), and intents
 are registered or proposed and approved (see the section above).
 
 Within a single deployment the list is **append-only**: `canonicalIntentIndex` stores positions into `canonicalIntentList`, so reordering existing entries would invalidate stored indices on an already-seeded diamond. `removeIntent` uses swap-and-pop, so removals do reshuffle the tail — never cache an index across a removal.
@@ -225,7 +221,7 @@ The epoch scorer builds its per-epoch intent list from active miners' declared `
 ## Added 2026-09-08: the 63 mandatory intents
 
 The product-mandated coverage set, appended to the live diamond at indices 45-107 in six
-`addIntents` transactions (~28.4M gas total). Descriptions were written for the chain, not
+`addIntents` transactions (~28.4M gas total; the two-argument form, since removed). Descriptions were written for the chain, not
 copied from the product sheet: each one says what routes HERE, gives one positive example,
 and gives one "looks like this but isn't" negative pointing at the intent that wins instead —
 the same shape as the original 45, because the extractor classifies against this text.

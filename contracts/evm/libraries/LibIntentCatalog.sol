@@ -73,8 +73,8 @@ library LibIntentCatalog {
         mapping(bytes32 => Proposal) proposals;
         /// The proposal bond in USD (6 decimals), paid in USDC. 0: none.
         uint64 proposalUsd;
-        /// Keep a rejected proposal's bond (it stops being owed, so the
-        /// treasury can take it) instead of returning it.
+        /// Keep a rejected proposal's bond instead of returning it: it is
+        /// added to the protocol fees, paid by claimProtocolFees().
         bool keepBondOnReject;
         /// An intent's own kind (setIntentKinds); 0: its longest prefix's.
         mapping(bytes32 => uint8) intentKinds;

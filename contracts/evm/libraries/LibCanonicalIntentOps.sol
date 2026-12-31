@@ -92,12 +92,15 @@ library LibCanonicalIntentOps {
 
     /// @notice Removes an intent. The bond its creator posted with
     /// registerIntent, if any, is released to them (withdrawMinerBond after
-    /// the release delay).
+    /// the release delay). A name not in the catalog is only blocked.
     function removeIntent(string calldata intent) external {
         _onlyAdmin();
-        LibIntentRemoval.remove(intent);
+        bytes32 key = keccak256(bytes(intent));
+        // A creator retiring first must not leave the name free to register again.
+        if (DiamondStorage.getStorage().isCanonicalIntentSet[key]) LibIntentRemoval.remove(intent);
+        else emit IntentRemoved(intent, msg.sender);
         // Only a governance removal blocks registerIntent; a creator's retire does not.
-        LibRegistrationAuth.layout().removedIntents[keccak256(bytes(intent))] = true;
+        LibRegistrationAuth.layout().removedIntents[key] = true;
     }
 
     // ── Collector approvals (LibRegistrationAuth) ────────────────────────────
@@ -110,6 +113,13 @@ library LibCanonicalIntentOps {
         LibDiamond.enforceIsContractOwner();
         LibRegistrationAuth.layout().approver = approver;
         emit RegistrationApproverSet(approver);
+    }
+
+    /// @notice The emergency stop for signed approvals: zero the approver.
+    function disableRegistrationApprovals() external {
+        LibDiamond.enforceIsContractOwner();
+        LibRegistrationAuth.layout().approver = address(0);
+        emit RegistrationApproverSet(address(0));
     }
 
     // ── Internals ────────────────────────────────────────────────────────────

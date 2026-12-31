@@ -35,6 +35,7 @@ contract ValidatorRegistryFacet {
     event OperatorKeyRotated(
         address indexed managerKey, address indexed oldOperatorKey, address indexed newOperatorKey
     );
+    event OperatorManagerApproved(address indexed operatorKey, address indexed managerKey);
     event BLSBypassSet(bool epochEnabled, bool jobEnabled);
     event ValidatorRegistrationOpenSet(bool open);
     event UnbondInitiated(address indexed managerKey, uint256 amount, uint256 unlockTime);
@@ -143,6 +144,12 @@ contract ValidatorRegistryFacet {
         returns (LibValidatorHandoffOps.Description memory)
     {
         return LibValidatorHandoffOps.description(_resolveManager(DiamondStorage.getStorage(), operatorOrManager));
+    }
+
+    /// @notice An operator key lets `managerKey` bind it, once (zero withdraws).
+    /// Needed before registering or rotating to a key other than the manager's own.
+    function approveOperatorManager(address managerKey) external {
+        LibValidatorHandoffOps.approveOperatorManager(managerKey);
     }
 
     function rotateOperatorKey(address newOperatorKey) external {

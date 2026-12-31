@@ -41,7 +41,7 @@ Owner writes on Sepolia/mainnet add `--gas-estimate-multiplier 110` when a send 
 |---|---|---|
 | Owner | one EOA today (warning) | **Safe multisig**, not the node key (C01) |
 | Treasury | same EOA today | **its own Safe**, not owner, not deployer (C07) |
-| Ledger charge cap | must be > 0 (Sepolia: 5,000 USDC, read 17 Dec) | **> 0, required**; node refuses to start at 0 |
+| Ledger charge cap | must be > 0 (live is 0: fix, C50) | **> 0, required**; node refuses to start at 0 |
 | Admin import | close it when the import is done (C12) | closed or not installed; row fails if open |
 | Node signing | raw key allowed | **Clef only**; raw keys refused |
 | x402 facilitator | Base Sepolia to Treasury (temporary) | one per quoted network (mainnet-runbook §1.2); **refund path for paid-but-undelivered is not built** (C73) |
@@ -49,6 +49,24 @@ Owner writes on Sepolia/mainnet add `--gas-estimate-multiplier 110` when a send 
 
 The node enforces the mainnet column at start (`pkg/mainnet/guard.go`) when `CHAIN_ID` is a live
 chain (any but 31337, 31338, 11155111, 84532, 10143, 43113) or `TELEGRAPH_NETWORK=mainnet`.
+
+## Before anything
+
+- Build in `contracts/`, never at the repo root: `cd contracts && forge clean && forge build`.
+  The root `foundry.toml` targets an older EVM and fails after ~2.5 min (`tstore`/`mcopy`
+  "only available for Cancun"). Missing `contracts/lib/*`:
+  `git submodule update --init contracts/lib/forge-std contracts/lib/openzeppelin-contracts`.
+  A cold build takes several minutes and ~3 GB of RAM (via-IR).
+- Build once and run every script against that one build (the "step-0 build" below): via-IR
+  output depends on which files compile together, so per-script builds can deploy bytecode
+  that matches no artifact.
+- Sepolia runs Glamsterdam gas rules (contract code ~7x, new storage ~5x dearer) and every
+  chain caps a transaction at 16,777,216 gas. Forge's own simulation does not know this, so
+  on Sepolia and mainnet every broadcast uses
+  `--skip-simulation --gas-estimate-multiplier 110 --slow`. Check sizes first:
+  `python3 scripts/mainnet/check-deploy-gas.py` (every facet and library must say ok).
+- One RPC, used by nothing else during the deploy. A public RPC rate limit (HTTP 429)
+  stopped the 17 Nov deploy halfway.
 
 ## Fresh deploy (new diamond)
 
@@ -58,9 +76,11 @@ chain (any but 31337, 31338, 11155111, 84532, 10143, 43113) or `TELEGRAPH_NETWOR
    cd contracts && <the step 2 command with --rpc-url http://127.0.0.1:8891>
    ```
 2. **DeployProd** (env values: the [per-chain table](#per-chain-deploy-values-deployprod-env) below; the guardian is
-   required off the test chains, Sepolia adds `KEEP_MIGRATION_OPEN=true` when miners are imported):
+   required off the test chains, Sepolia adds `KEEP_MIGRATION_OPEN=true` when miners are imported; a test
+   chain adds `GENESIS_BLS_BYPASS=true` for a single node without a validator, a live chain refuses it):
    ```bash
-   GENESIS_BLS_BYPASS=true PRIVATE_KEY=<deployer> USDC_ADDRESS=<usdc> SETTLEMENT_ORACLE=<node address> \
+   PRIVATE_KEY=<deployer> USDC_ADDRESS=<usdc> SETTLEMENT_ORACLE=<node address> \
+   VALIDATOR_STAKE_TOKEN=<stake token> VALIDATOR_MANAGER=<validator manager> \
    TREASURY=<treasury> JOB_BASE_PRICE_USDC=<price> AGENT_CHARGE_LIMIT_USDC=<limit> \
    LEDGER_CHARGE_CAP_USDC=<cap> GAS_REFUND_MAX_PRICE_WEI=<wei> LEDGER_GUARDIAN=<watcher address> \
      forge script script/DeployProd.s.sol:DeployProd --rpc-url "$RPC" \
@@ -81,9 +101,20 @@ chain (any but 31337, 31338, 11155111, 84532, 10143, 43113) or `TELEGRAPH_NETWOR
    `scripts/mainnet/verify-deployment.sh deployments/<net>.json` (needs the step-0 build). It checks every
    value in the per-chain table; then the node's `/ops/status.json` shows the same values as chain rows.
 5. **Owner steps** each release adds (a new facet's settings, gas pool, refund cap): they
-   are listed in that PR's prdoc "Rollout" section. Do them while the deployer is still
+   are listed in that PR's "Deployment and compatibility" section (older PRs: the prdoc "Rollout" section). Do them while the deployer is still
    the owner, then hand the owner over (`transferOwnership` + `acceptOwnership`, runbook
    §2 step 6).
+   **Base** (Route C, Ahmad 18 Dec), in this order after step 3:
+   - Validator seat (decision 2, no bypass): print the proof for the manager with
+     `BLS_PRIVATE_KEY=<operator BLS key> go run ./cmd/blspop -manager <validator manager>`, then with the
+     manager's key (`SENDER` for a hardware wallet, else `MANAGER_KEY`) and one whole stake token:
+     If the node address is not the manager, send `approveOperatorManager(<manager>)` from the node key first (fund it; Clef does not sign this, use its key file). Then `DIAMOND_ADDRESS=<diamond> OPERATOR_ADDRESS=<node address> BLS_PUBKEY=<..> BLS_POP=<..> forge script script/SeatValidator.s.sol:SeatValidator --rpc-url "$RPC" --broadcast`.
+     It needs no owner, so it can also run after the handover.
+   - Handover, last: `PRIVATE_KEY=<deployer> DIAMOND_ADDRESS=<diamond> TIER1_ROOT=<..> TIER1_CANCELLER=<..> TIER2_ECON=<..> TIER3_EMERGENCY=<a,b> TIER4_CATALOG=<..> forge script script/SetupAccessManager.s.sol:SetupAccessManager --rpc-url "$RPC" --broadcast --slow`.
+     The AccessManager then owns the diamond and the deployer keeps no right; every owner step after it goes
+     through the manager by tier (tier 1 waits 48 h).
+   - Rehearsal of the whole order on a Base fork, with every value and tier rule checked:
+     `scripts/mainnet/base-fork-deploy.sh`.
 6. **Node**: `CHAIN_SYNC_BLOCK=<deploy block>` in its `.env` before its first start,
    then [node-setup.md](node-setup.md). Without it the node starts at the chain head and
    never sees the registrations the deploy made.
@@ -160,27 +191,29 @@ veto window and refund cap are off unless given; every other chain is "live".
 | `VOLUME_ORACLE` | volume pusher | unset (= node key) | unset | unset | beta 3 default | [C04](#c04); verify `volume oracle is the node key` |
 | `TREASURY` | Treasury; not the deployer | Treasury Safe | Treasury Safe | Treasury Safe | owner-tier plan | [C07](#c07); verify `Treasury` |
 | `LEDGER_GUARDIAN` | the watcher key (veto, halt); required live | watcher key | watcher key | watcher key | runbook §2a | [C06](#c06); verify `ledger guardian` |
-| `GENESIS_BLS_BYPASS` | BLS bypass on (single node); required | `true` | `true` | `true` | Ahmad: single node | [C14](#c14); verify `BLS bypass (epoch, job)` |
+| `GENESIS_BLS_BYPASS` | BLS bypass; test chains only, refused on a live chain | unset | unset | unset | Ahmad 18 Dec, decision 2: no bypass | [C14](#c14); verify `BLS bypass (epoch, job)` |
+| `VALIDATOR_STAKE_TOKEN`, `VALIDATOR_MANAGER` | validator stake token (`setMachina`) and the manager whose seat is approved; both required live | stake token, our validator manager | same | same | **Ahmad pending** (stake token) | [C14](#c14); verify `validatorSeatApproved(manager)` before `SeatValidator`, then `isActiveValidator(operator)` |
+| `BOND_ATTESTER` | bonds-from-escrow co-signer | unset (= node key) | unset | unset | Ahmad 18 Dec, decisions 9/16 | `escrowBondAttester` (storage slot 0 of `telegraph.escrowbond.v1`) |
 | `KEEP_MIGRATION_OPEN` | keep miner import open | unset (closed) | unset | unset | nothing to migrate on mainnet | [C11](#c11); verify `migration import closed` |
 | (none) | AdminImportFacet is never routed by DeployProd | not routed | not routed | not routed | audit F3 | [C12](#c12); verify `admin import not routed` |
 | `JOB_BASE_PRICE_USDC` | job price, micro-USDC; required live | `1000000` (1 USDC) | `1000000` | `1000000` | **Ahmad pending** (beta 3 value) | [C26](#c26); verify `job base price` |
 | `JOB_CALLBACK_GAS` | a job callback's gas | `500000` | `500000` | `500000` | Umar, 10 Dec | [C36](#c36); verify `job callback gas` |
-| `MINER_BOND_USDC`, `MINER_BOND_ADDITIONAL_USDC`, `MINER_BOND_BULK_USDC`, `MINER_BOND_FULL_PRICE_INTENTS`, `BOND_RELEASE_DELAY_SECONDS` | miner bond | `1000000`, `100000`, `70000`, `9`, `172800` | same | same | **Ahmad pending** (beta 3 default, Ahmed 14 Oct) | [C20](#c20); verify `miner bond params` |
-| `ADAPTER_BOND_USDC`, `CONTRIBUTOR_BOND_USDC` | entity bonds | `100000`, `1000000` | same | same | **Ahmad pending** (beta 3 default; adapter: Ahmad 2 Dec) | [C22](#c22); verify `entity bonds` |
+| `MINER_BOND_USDC`, `MINER_BOND_ADDITIONAL_USDC`, `MINER_BOND_BULK_USDC`, `MINER_BOND_FULL_PRICE_INTENTS`, `BOND_RELEASE_DELAY_SECONDS` | miner bond | `1000000`, `100000`, `100000`, `9`, `172800` | same | same | Ahmad 18 Dec (1 / 0.10, no volume discount) | [C20](#c20); verify `miner bond params` |
+| `ADAPTER_BOND_USDC`, `CONTRIBUTOR_BOND_USDC` | entity bonds | `1000000`, `1000000` | same | same | Ahmad 18 Dec (adapter bond 1) | [C22](#c22); verify `entity bonds` |
 | `INTENT_PROPOSAL_BOND_USDC`, `INTENT_PROPOSAL_KEEP_ON_REJECT`, `INTENT_REGISTER_BOND_USDC` | intent bonds | `1000000`, `false`, `1000000` | same | same | **Ahmad pending** (beta 3 default) | [C23](#c23), [C24](#c24); verify `intent proposal params`, `intent registration bond` |
-| `DEMAND_TIER_THRESHOLDS`, `DEMAND_TIER_MULTIPLIERS_BPS` | demand pricing, 4 values each | `1000,10000,100000,1000000` and `15000,25000,50000,100000` | same | same | **Ahmad pending** (beta 3 default, whitepaper 7.5) | [C27](#c27); verify `demand tiers` |
-| `WITHDRAW_BLOCKS`, `WITHDRAW_FALLBACK_SECONDS`, `JOB_CANCEL_DELAY_SECONDS`, `UNBOND_PERIOD_SECONDS`, `MINER_MIN_PRICE_USDC`, `VALIDATOR_MIN_STAKE_USD` | protocol params | `2`, `604800`, `3600`, `1814400`, `10000`, `0` | same | same | **Ahmad pending** (beta 3 default, genesis) | [C28](#c28); verify `protocol params` |
-| `VALIDATOR_BPS`, `EVALUATOR_BPS`, `ADAPTER_BPS` | revenue split | `2000`, `4000`, `3750` | same | same | Ahmad (5 Nov split) | [C28](#c28), [C29](#c29); verify `protocol params` |
-| `BLOCK_MIN_SPACING_SECONDS` | least time between blocks; at most half the node's epoch | `14400` (4 h) | `14400` | `14400` | **Ahmad pending** with the epoch (Umar default 10 Dec, fits 8 h) | [C40](#c40); verify `block spacing` |
-| node `EPOCH_DURATION_SECONDS` (not DeployProd) | the node's epoch | `28800` (8 h, node default) | same | same | **Ahmad pending** (node 8 h / docs 24 h) | [C44](#c44), [C40](#c40) |
-| `ENTITLEMENT_ACTIVATION_DELAY` | veto window; at least 6 h live, at most 15 spacings | `21600` (6 h) | `21600` | `21600` | **Ahmad pending** (6 h vs Talha's 24 h) | [C45](#c45); verify `activation delay` |
+| `DEMAND_TIER_THRESHOLDS`, `DEMAND_TIER_MULTIPLIERS_BPS` | demand pricing, 4 values each | `1000,10000,100000,1000000` and `10000,10000,10000,10000` | same | same | Ahmad 18 Dec (1x) | [C27](#c27); verify `demand tiers` |
+| `WITHDRAW_BLOCKS`, `WITHDRAW_FALLBACK_SECONDS`, `JOB_CANCEL_DELAY_SECONDS`, `UNBOND_PERIOD_SECONDS`, `MINER_MIN_PRICE_USDC`, `VALIDATOR_MIN_STAKE_USD` | protocol params | `2`, `604800`, `3600`, `1814400`, `1000`, `0` | same | same | Ahmad 18 Dec (fallback 7 d, cancel 1 h, unbond 21 d, miner floor 0.001) | [C28](#c28); verify `protocol params` |
+| `VALIDATOR_BPS`, `EVALUATOR_BPS`, `ADAPTER_BPS` | revenue split | `2000`, `4000`, `3750` | same | same | Ahmad 18 Dec, decision 3 (40/25/15/20) | [C28](#c28), [C29](#c29); verify `protocol params` |
+| `BLOCK_MIN_SPACING_SECONDS` | least time between blocks; at most half the node's epoch | `21600` (6 h) | `21600` | `21600` | Ahmad 18 Dec, decision 6 | [C40](#c40); verify `block spacing` |
+| node `EPOCH_DURATION_SECONDS` (not DeployProd) | the node's epoch | `43200` (12 h) | same | same | Ahmad 18 Dec, decision 6 | [C44](#c44), [C40](#c40) |
+| `ENTITLEMENT_ACTIVATION_DELAY` | veto window; at least 6 h live, at most 15 spacings | `43200` (12 h) | `43200` | `43200` | Ahmad 18 Dec, decision 6 | [C45](#c45); verify `activation delay` |
 | `AGENT_CHARGE_LIMIT_USDC` | default charge limit per agent per root; required live, not 0 | `1000000000` (1,000 USDC) | same | same | **Ahmad pending** | [C51](#c51); verify `default charge limit` |
 | `LEDGER_CHARGE_CAP_USDC` | most all agents may be charged per root; required live, not 0 | `5000000000` (5,000 USDC) | same | same | **Ahmad pending** | [C50](#c50); verify `ledger charge cap` |
 | `GAS_REFUND_MAX_PRICE_WEI` | the node key's refund price cap; required live | `50000000000` (50 gwei) | `50000000000` | **`200000000000` (200 gwei)** | Umar, 10 Dec | [C30](#c30), [C35](#c35); verify `gas refund cap`, `gas refund cap vs base fee` |
 | `GAS_REFUND_OVERHEAD` | refund overhead | unset (36,000) | unset | unset | beta 3 default | [C30](#c30); verify `gas refund overhead` |
 | (none) | owner setter bounds (`paramBounds()`) | contract defaults: 10x, 1,000 gwei, 100 USDC, miners 20% | same | same | Umar, 10 Dec | [C34](#c34); verify `param bounds` |
 | `DISTRIBUTION_CONTRACT` | legacy | unset | unset | unset | legacy | [C64](#c64) |
-| `START_CHAIN`, `CHAIN_ID`, `TOKEN_NAME`, `TOKEN_SYMBOL`, `ENTRY_ADDRESS`, `ENTRY_FEE` | legacy `initializeDiamond` arguments (`ViewFacet.chainId()` reads `block.chainid`) | unset | unset | unset | legacy | none |
+| `START_CHAIN`, `CHAIN_ID`, `TOKEN_NAME`, `TOKEN_SYMBOL`, `ENTRY_ADDRESS`, `ENTRY_FEE` | legacy `initializeDiamond` arguments (`ViewFacet.chainId()` reads `block.chainid`) | unset | `CHAIN_ID=8453`, `START_CHAIN=Base`, rest unset | unset | legacy | none |
 
 Fit checks with these values: spacing 4 h is half an 8 h epoch (a shorter epoch needs a lower spacing); 6 h veto window is
 at most 15 x 4 h; cap 5,000 >= limit 1,000 USDC; refund cap within its 1,000 gwei bound and above each chain's base
@@ -197,7 +230,7 @@ Each item: what it is, expected value per network, the command that sets it, and
 
 - **What:** `owner()` is the one address that can do owner actions (diamondCut, setters, vetoes, emergency withdraw). ERC-173, two-step handover, no renounce (`LibDiamond.sol:52-76`).
 - **Testnet:** Live: one EOA (`0xC0A3...6e2e`, also Treasury). Row is a warning (`warn`).
-- **Mainnet:** A Safe multisig (a contract), never the node key. Row fails on mainnet if it is an EOA or equals the node signer (`pkg/mainnet/guard.go:253-264`). A timelock in front of the Safe is proposed in the mainnet plan, not decided.
+- **Mainnet:** A Safe multisig (a contract), never the node key. Row fails on mainnet if it is an EOA or equals the node signer (`pkg/mainnet/guard.go:253-264`). On Base mainnet (Route C) the owner is an OpenZeppelin `AccessManager` with four tier roles (`contracts/script/SetupAccessManager.s.sol`): tier 1 waits 48 h and a separate canceller can cancel; holders call `AccessManager.execute(diamond, calldata)`.
 - **Set:** Owner proposes, new owner accepts:
   `cast send "$DIAMOND" "transferOwnership(address)" "$NEW_OWNER" "${OWN[@]}"`
   then, from `$NEW_OWNER` (on mainnet: a Safe transaction): `cast send "$DIAMOND" "acceptOwnership()" --rpc-url "$RPC" --account new-owner`
@@ -247,12 +280,11 @@ Each item: what it is, expected value per network, the command that sets it, and
 <a id="c06"></a>
 #### C06: Ledger guardian (the watcher key) is set
 
-- **What:** `ledgerGuardian()` is the key `cmd/ledgerwatch` signs with. It may veto pending roots and pause (`guardianHalt`). It cannot unpause or spend.
+- **What:** `ledgerGuardian()` is the key `cmd/ledgerwatch` signs with. It may veto pending roots and pause (`guardianHalt`), and it attests verified roots (`attestRootsThrough`): with an activation delay above 0 no root activates without that attestation or the owner's `approveRootsThrough`. It cannot unpause or spend. The owner cannot act as the guardian.
 - **Testnet:** Non-zero, not the node signer (live: `0x1857...35c6`). Warning if equal to the node signer.
 - **Mainnet:** Non-zero and its own Clef account. DeployProd refuses a live deploy without it (`DeployProd.s.sol:381`).
 - **Set:** At deploy: `LEDGER_GUARDIAN=<watcher address>`. Later: `cast send "$DIAMOND" "setLedgerGuardian(address)" "$WATCHER" "${OWN[@]}"` (`LedgerFacet.sol:137`).
 - **Verify:** `cast call "$DIAMOND" "ledgerGuardian()(address)" "${RD[@]}"`
-- **Roots stop going live:** Roots wait for the watcher's `attestRootsThrough`, and the ring holds 16. First check that the watcher is running and read its alert. Set your own alert at 4 and at 8 roots waiting (`rootsVerifiedThrough()` against the newest sequence); the watcher does not raise it. At 12 the owner reviews the waiting roots and decides on `approveRootsThrough(seq)`, sent by someone other than the watcher operator; then activation goes on. After a watcher halt, do not unpause until the cause is known.
 - **Roots stop going live:** Roots wait for the watcher's `attestRootsThrough`, and the ring holds 16. First check that the watcher is running and read its alert. Set your own alert at 4 and at 8 roots waiting (`rootsVerifiedThrough()` against the newest sequence); the watcher does not raise it. At 12 the owner reviews the waiting roots and decides on `approveRootsThrough(seq)`, sent by someone other than the watcher operator; then activation goes on. After a watcher halt, do not unpause until the cause is known.
 - **Dashboard:** row `C06` turns green.
 
@@ -267,9 +299,9 @@ Each item: what it is, expected value per network, the command that sets it, and
 - **Dashboard:** row `C07` turns green.
 
 <a id="c08"></a>
-#### C08: Registration approver (optional)
+#### C08: Registration approver, Tier 5 approval key (optional)
 
-- **What:** `registrationApprover()` signs approvals for curated registrations (`registerCollectorApproved`). Zero disables that path. DeployProd never sets it.
+- **What:** `registrationApprover()` (Tier 5, the approval key; signs only, holds no role) signs approvals for curated registrations (`registerCollectorApproved`, `registerIntentApproved`). Zero disables them; `disableRegistrationApprovals()` (tier 3) zeroes it at once. DeployProd never sets it.
 - **Testnet:** Zero is fine while approvals are unused (informational). Decision D6 in the readiness spec: intended or missing?
 - **Mainnet:** Same decision. If used: a team key that is not the node key (`scripts/mainnet/approve-registration.sh`).
 - **Set:** `cast send "$DIAMOND" "setRegistrationApprover(address)" "$APPROVER" "${OWN[@]}"` (`MinerRegistryFacet.sol:510`).
@@ -294,7 +326,7 @@ Each item: what it is, expected value per network, the command that sets it, and
 - **What:** `paused()`: when true, every node-key money path stops (epoch submit, roots, job resolution, x402 credits). Users can still deposit and withdraw (`LibPause.sol:5-9`).
 - **Testnet:** false.
 - **Mainnet:** false. Pausing is the first move in an incident (mainnet-runbook.md section 5); this row turns red and shows a banner while it is true.
-- **Set:** Pause: `cast send "$DIAMOND" "setPaused(bool)" true "${OWN[@]}"`. Resume: `... false ...`. The watcher key can also halt (`guardianHalt()`) but cannot resume.
+- **Set:** Pause: `cast send "$DIAMOND" "pause()" "${OWN[@]}"`. Resume: `cast send "$DIAMOND" "unpause()" "${OWN[@]}"` (separate selectors so the access manager gives them to different tiers). The watcher key can also halt (`guardianHalt()`) but cannot resume.
 - **Verify:** `cast call "$DIAMOND" "paused()(bool)" "${RD[@]}"`
 - **Dashboard:** row `C10` turns green.
 
@@ -332,9 +364,9 @@ Each item: what it is, expected value per network, the command that sets it, and
 #### C14: BLS bypass state matches the node
 
 - **What:** `blsBypass()` returns (epoch, job). With bypass on, the node key alone settles (behind the veto window). With it off the node needs `BLS_PRIVATE_KEY` and a validator set.
-- **Testnet:** (true, true) at launch (`DeployProd.s.sol:205`).
-- **Mainnet:** (true, true) at launch, same reason. Moving to BLS needs validators and an audit of the BLS code (unaudited, commit `cd42e656`).
-- **Set:** At deploy: `GENESIS_BLS_BYPASS=true` (required). Later: `cast send "$DIAMOND" "setBLSBypass(bool,bool)" true true "${OWN[@]}"`.
+- **Testnet:** (true, true) when deployed with `GENESIS_BLS_BYPASS=true` (test chains only).
+- **Mainnet:** (false, false): no bypass (Ahmad 18 Dec, decision 2). DeployProd refuses `GENESIS_BLS_BYPASS` on a live chain, approves the seat of `VALIDATOR_MANAGER`, and `SeatValidator.s.sol` registers our validator with its BLS proof (`cmd/blspop` prints it). The node runs with `BLS_PRIVATE_KEY`. The BLS code is unaudited (commit `cd42e656`).
+- **Set:** At deploy: leave `GENESIS_BLS_BYPASS` unset. Then the validator seat (see [Fresh deploy](#fresh-deploy-new-diamond), Base steps).
 - **Verify:** `cast call "$DIAMOND" "blsBypass()(bool,bool)" "${RD[@]}"`
 - **Dashboard:** row `C14` turns green.
 
@@ -415,7 +447,7 @@ Values here are product decisions. Where Ahmad has not confirmed a value for mai
 <a id="c26"></a>
 #### C26: Job base price
 
-- **What:** `jobBasePrice()`: the price of an on-chain job, in USDC micro-units. Must be above a job's gas cost on mainnet (audit A-06).
+- **What:** `jobBasePrice()`: an on-chain job's base quote (its create takes it; each payee settles at its own price), in USDC micro-units. Must be above a job's gas cost on mainnet (audit A-06).
 - **Testnet:** DeployProd default 1 USDC. Live: 1000000. Must be above 0.
 - **Mainnet:** value: Ahmad to set. DeployProd requires `JOB_BASE_PRICE_USDC` on a live chain (beta 3: 1 USDC); no default there.
 - **Set:** At deploy: `JOB_BASE_PRICE_USDC=<micro-USDC>`. Later: `cast send "$DIAMOND" "setJobBasePrice(uint256)" "$PRICE" "${OWN[@]}"` (`JobFacet.sol:298`).
@@ -581,8 +613,8 @@ Values here are product decisions. Where Ahmad has not confirmed a value for mai
 
 - **What:** The delay before a proposed entitlement root pays out; the owner or watcher can veto inside it. No standalone getter: read the 4th word of `entitlementProposal(epochId)`. It must fit 15 spacings (`LibLedger.requireRingFits`).
 - **Testnet:** Live: 900 s. Must be above 0 (the node warns otherwise).
-- **Mainnet:** At least 6 h on every live chain (contract floor off the test chains, `EntitlementFacet.sol:122-125`); the row fails below it there. 6 h or 24 h: value: Ahmad to set.
-- **Set:** At deploy: `ENTITLEMENT_ACTIVATION_DELAY=<s>` (default 6 h live, 0 on test chains). Later: `cast send "$DIAMOND" "setEntitlementActivationDelay(uint64)" "$SECONDS" "${OWN[@]}"` (maximum 7 days).
+- **Mainnet:** At least 6 h on every live chain (contract floor off the test chains, `EntitlementFacet.sol:122-125`); the row fails below it there. Base: 12 h (Ahmad 18 Dec, decision 6).
+- **Set:** At deploy: `ENTITLEMENT_ACTIVATION_DELAY=<s>` (default 12 h live, 0 on test chains). Later: `cast send "$DIAMOND" "setEntitlementActivationDelay(uint64)" "$SECONDS" "${OWN[@]}"` (maximum 7 days).
 - **Verify:** `cast call "$DIAMOND" "entitlementProposal(uint256)(uint64,uint64,bool,uint64)" "$EPOCH_ID" "${RD[@]}"` (4th value)
 - **Dashboard:** row `C45` turns green.
 
@@ -611,7 +643,7 @@ Values here are product decisions. Where Ahmad has not confirmed a value for mai
 <a id="c50"></a>
 #### C50: Ledger charge cap is on
 
-- **What:** `ledgerTotals()` returns (deposited, withdrawn, x402Applied, escrowLiability, chargeCap). deposited and withdrawn are rebased by their common part on each deposit, so only their difference means anything (GHSA-wvmv). deposited and withdrawn are rebased by their common part on each deposit, so only their difference means anything (GHSA-wvmv). The cap is the most all agents together can be charged in one root, counted from the newest root below it that is not vetoed (AE-1); 0 means off. Without it a stolen node key can charge without bound (`guard.go:294-298`).
+- **What:** `ledgerTotals()` returns (deposited, withdrawn, x402Applied, escrowLiability, chargeCap). deposited and withdrawn are rebased by their common part on each deposit, so only their difference means anything (GHSA-wvmv). The cap is the most all agents together can be charged in one root, counted from the newest root below it that is not vetoed (AE-1); 0 means off. Without it a stolen node key can charge without bound (`guard.go:294-298`).
 - **Testnet:** Greater than 0. Live today: 0 (finding F1; DeployProd lets a test chain skip it). value: Ahmad to set.
 - **Mainnet:** Greater than 0, required. value: Ahmad to set. The node refuses to start on mainnet with 0.
 - **Set:** At deploy: `LEDGER_CHARGE_CAP_USDC=<micro-USDC>`. Later: `cast send "$DIAMOND" "setLedgerChargeCap(uint256)" "$CAP" "${OWN[@]}"` (`LedgerFacet.sol:158`); off the test chains 0 is refused (`ledger: 0 lifts the bound`). Raising it widens what a hot key can do: on mainnet raise only through the Safe.
@@ -817,10 +849,10 @@ Values here are product decisions. Where Ahmad has not confirmed a value for mai
 <a id="c81"></a>
 #### C81: Validator stake and set id
 
-- **What:** `validatorMinStake()` and `validatorSetId()`. Stake only matters once MACHINA is set (C62).
+- **What:** `validatorMinStake()` and `validatorSetId()`. The minimum is one whole stake token (`10**decimals()`); `validatorMinStakeUsd` is not used.
 - **Testnet:** Info.
-- **Mainnet:** Info.
-- **Set:** Not set at launch (`validatorMinStakeUsd` is part of C28).
+- **Mainnet:** Info. Base: the stake token is `VALIDATOR_STAKE_TOKEN` (Ahmad pending); our validator is seated with it at deploy.
+- **Set:** Stake token at deploy (`VALIDATOR_STAKE_TOKEN`, `setMachina`); `validatorMinStakeUsd` is part of C28.
 - **Verify:** `cast call "$DIAMOND" "validatorMinStake()(uint256)" "${RD[@]}"`
 - **Dashboard:** row `C81` turns green.
 

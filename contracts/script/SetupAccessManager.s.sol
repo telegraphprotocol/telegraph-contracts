@@ -28,6 +28,7 @@ import "../evm/interfaces/diamond/IDiamondCut.sol";
 ///   Tier 2 Economics  economic values within the bounds; the only unpause
 ///   Tier 3 Emergency  pause, veto; no unpause, spend or upgrade
 ///   Tier 4 Catalog    catalog, collectors
+///   Tier 5 (approval key)  only signs registration approvals; no role
 ///
 /// Tier 1 also holds the manager's own ADMIN_ROLE with the same delay, so every
 /// permission change waits 48 h too, and the canceller can cancel those as well
@@ -44,6 +45,8 @@ contract SetupAccessManager is Script {
     uint64 internal constant EMERGENCY = 3;
     uint64 internal constant CATALOG = 4;
     uint64 internal constant CANCELLER = 5;
+    // Base mainnet: id 5 is left free for the Tier 5 approval key, which holds no role.
+    uint64 internal constant CANCELLER_MAINNET = 6;
 
     struct Holders {
         address root;
@@ -79,6 +82,7 @@ contract SetupAccessManager is Script {
         require(h.root != h.canceller, "the canceller must be a separate address");
         require(h.rootDelay >= 48 hours || block.chainid == 31337, "tier 1 delay under 48 h");
         m = new AccessManager(deployer);
+        uint64 cancellerRole = block.chainid == 8453 ? CANCELLER_MAINNET : CANCELLER;
 
         // Ownership first, while acceptOwnership is still the deployer's (ADMIN, no delay).
         AdminFacet(diamond).transferOwnership(address(m));
@@ -90,16 +94,16 @@ contract SetupAccessManager is Script {
         m.setTargetFunctionRole(diamond, tier3(), EMERGENCY);
         m.setTargetFunctionRole(diamond, tier4(), CATALOG);
         m.setTargetFunctionRole(address(m), managerAdmin(), ROOT);
-        m.setRoleGuardian(ROOT, CANCELLER);
+        m.setRoleGuardian(ROOT, cancellerRole);
         m.setTargetAdminDelay(diamond, h.rootDelay); // takes effect after minSetback (5 days)
         m.labelRole(ROOT, "TIER1_ROOT");
         m.labelRole(ECON, "TIER2_ECON");
         m.labelRole(EMERGENCY, "TIER3_EMERGENCY");
         m.labelRole(CATALOG, "TIER4_CATALOG");
-        m.labelRole(CANCELLER, "TIER1_CANCELLER");
+        m.labelRole(cancellerRole, "TIER1_CANCELLER");
 
         m.grantRole(ROOT, h.root, h.rootDelay);
-        m.grantRole(CANCELLER, h.canceller, 0);
+        m.grantRole(cancellerRole, h.canceller, 0);
         m.grantRole(ECON, h.econ, 0);
         for (uint256 i = 0; i < h.emergency.length; i++) {
             m.grantRole(EMERGENCY, h.emergency[i], 0);
@@ -162,7 +166,8 @@ contract SetupAccessManager is Script {
     }
 
     function tier3() internal pure returns (bytes4[] memory s) {
-        s = new bytes4[](6);
+        s = new bytes4[](7);
+        s[6] = MinerRegistryFacet.disableRegistrationApprovals.selector;
         s[0] = SettlementFacet.pause.selector;
         s[1] = EntitlementFacet.vetoEntitlementRoots.selector;
         s[2] = EntitlementFacet.vetoEntitlementRootsThrough.selector;

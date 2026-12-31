@@ -627,7 +627,7 @@ contract DeployProd is Script {
     }
 
     function getMinerRegistrySelectors() internal pure returns (bytes4[] memory) {
-        bytes4[] memory s = new bytes4[](37);
+        bytes4[] memory s = new bytes4[](38);
         s[0] = MinerRegistryFacet.registerMiner.selector;
         // The USD-fixed bond (LibMinerBond).
         s[16] = MinerRegistryFacet.setMinerBondParams.selector;
@@ -684,6 +684,7 @@ contract DeployProd is Script {
         s[34] = MinerRegistryFacet.removePrefix.selector;
         s[35] = MinerRegistryFacet.setIntentKinds.selector;
         s[36] = MinerRegistryFacet.requalifyMiner.selector;
+        s[37] = MinerRegistryFacet.disableRegistrationApprovals.selector;
         return s;
     }
 

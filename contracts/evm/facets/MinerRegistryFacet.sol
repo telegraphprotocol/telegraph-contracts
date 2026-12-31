@@ -298,10 +298,9 @@ contract MinerRegistryFacet is IIntentEvents {
      * @notice Copy miner registrations from another deployment: admin only,
      *         until closeMigration. Each keeps its owner and original id (pass
      *         them ascending, above minerCount(); id 0 takes the next one), goes
-     *         through the usual checks and events. Its bond is paid by the
-     *         admin (msg.sender, who approves the USDC) and is the owner's.
-     *         The owner can then update or end it like any registration of its
-     *         own, and gets the bond's USDC when it ends it.
+     *         through the usual checks and events. No bond is taken, and it
+     *         stays bond-free until deregistered. The owner can update or end
+     *         it like any registration of its own.
      * @dev Two copies with the same owner and YAML hash must go in different
      *      blocks: intentId = H(owner || yamlHash || block).
      */
@@ -513,6 +512,12 @@ contract MinerRegistryFacet is IIntentEvents {
     /// @notice Set the registration approver (zero: approvals off). Owner only.
     function setRegistrationApprover(address approver) external {
         LibCanonicalIntentOps.setRegistrationApprover(approver);
+    }
+
+    /// @notice Turns signed approvals off (approver zero) without tier 1's
+    ///         delay: tier 3's under the AccessManager.
+    function disableRegistrationApprovals() external {
+        LibCanonicalIntentOps.disableRegistrationApprovals();
     }
 
     function registrationApprover() external view returns (address) {

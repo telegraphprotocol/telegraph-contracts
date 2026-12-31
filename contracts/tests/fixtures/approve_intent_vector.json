@@ -1,0 +1,29 @@
+{
+  "note": "Public anvil key 0, test only. registerIntentApproved vector (#574), checked by contracts/tests/ApproveIntent.t.sol test_goVector.",
+  "privateKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+  "approver": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "chainId": 31337,
+  "verifyingContract": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "domainName": "Telegraph",
+  "domainVersion": "1",
+  "typeString": "ApproveIntent(address registrant,bytes32 payloadHash,uint256 deadline)",
+  "registrant": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "intent": "TEST_APPROVAL_GENERAL",
+  "description": "test",
+  "spec": {
+    "comparatorCode": 0,
+    "toleranceBps": 0,
+    "scale": 0,
+    "questionKeys": [],
+    "questionTemplate": "",
+    "label": "",
+    "fusion": "",
+    "responseFormat": "",
+    "truthParams": "{}"
+  },
+  "deadline": 1767225600,
+  "payloadHash": "0x37a09bf1948293056d15cd1cd85eb7674f36ee7dc9be2d47dacaf03709c7d777",
+  "structHash": "0x33b943bc75bd14171ed16495deb8106d77ea1c6de2d3e991142f0d470c4b7bc8",
+  "digest": "0x607736e7786909d75bc244f92b0c11c2d73dbf4b7bd9f2eb87018ccd0ecb3fe4",
+  "signature": "0x7820a2413924f478e1680f81eb33489383ef0291cc0cf722eec3a71c671709b8574bca8adcff459e5f541bfdc46e64b1176e70537a92503155a55dd4f04a9bc51b"
+}

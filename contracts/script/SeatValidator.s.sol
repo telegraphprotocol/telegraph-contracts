@@ -11,6 +11,8 @@ import "../evm/facets/ViewFacet.sol";
 /// @notice Registers the validator DeployProd approved (approveValidatorSeat),
 /// sent by its manager key, with the operator's BLS public key and proof of
 /// possession over keccak256(manager) (`go run ./cmd/blspop -manager <manager>`).
+/// An operator other than the manager must first send
+/// approveOperatorManager(manager) itself.
 /// Stakes VALIDATOR_STAKE (default: the minimum, one whole stake token).
 ///
 ///   DIAMOND_ADDRESS, MANAGER_KEY (or --ledger with SENDER), OPERATOR_ADDRESS,

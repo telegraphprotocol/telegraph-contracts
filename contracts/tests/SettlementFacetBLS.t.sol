@@ -130,6 +130,8 @@ contract SettlementFacetBLSTest is Test {
         bytes memory pubkey = vm.parseJsonBytes(fx, string.concat(".pubkeys[", idx, "]"));
         bytes memory popSig = vm.parseJsonBytes(fx, string.concat(".pop_sigs[", idx, "]"));
         machina.mint(manager, 100 ether);
+        vm.prank(operator);
+        harness.approveOperatorManager(manager);
         vm.startPrank(manager);
         machina.approve(address(harness), 100 ether);
         harness.registerValidatorProfile(operator, pubkey, popSig, 100 ether);

@@ -45,9 +45,9 @@ library LibMinerRegistryOps {
 
     /// @notice A new registration for `miner`, with its bond (registerMiner,
     /// registerMinerFor once the signature checks out), paid by `bondPayer`:
-    /// the miner itself, or for an import (LibMigrationOps) the admin, in the
-    /// miner's name. An import also passes the original id; otherwise `id` is
-    /// 0, the next id.
+    /// the miner itself, or for an import the admin, in the miner's name. Zero:
+    /// an import while the migration is open, bond-free for the registration's
+    /// life. An import may pass the original id; otherwise `id` is 0, the next id.
     function registerNew(
         address miner,
         string calldata yamlUrl,
@@ -59,7 +59,8 @@ library LibMinerRegistryOps {
         address bondPayer
     ) external returns (uint256 registrationId) {
         registrationId = _register(miner, yamlUrl, yamlHash, feeAddress, minPriceUsdc, supportedIntents, id);
-        LibMinerBondOps.rebond(miner, bondPayer, 0, registrationId, supportedIntents.length);
+        if (bondPayer == address(0)) LibMinerBond.layout().bondFree[registrationId] = true;
+        else LibMinerBondOps.rebond(miner, bondPayer, 0, registrationId, supportedIntents.length);
     }
 
     /// @notice Rewrite `miner`'s active registration `oldRegistrationId` in
@@ -76,7 +77,9 @@ library LibMinerRegistryOps {
         require(_owned(miner, oldRegistrationId).active, "MinerRegistryFacet: already deregistered");
         newRegistrationId = oldRegistrationId;
         _write(miner, oldRegistrationId, yamlUrl, yamlHash, feeAddress, minPriceUsdc, supportedIntents);
-        LibMinerBondOps.rebond(miner, miner, oldRegistrationId, oldRegistrationId, supportedIntents.length);
+        if (!LibMinerBond.layout().bondFree[oldRegistrationId]) {
+            LibMinerBondOps.rebond(miner, miner, oldRegistrationId, oldRegistrationId, supportedIntents.length);
+        }
         emit MinerUpdated(oldRegistrationId, oldRegistrationId, miner);
     }
 
@@ -94,6 +97,7 @@ library LibMinerRegistryOps {
     ) external {
         require(!_owned(miner, registrationId).active, "MinerRegistryFacet: still active");
         delete LibMinerIndex.layout().offer[registrationId];
+        delete LibMinerBond.layout().bondFree[registrationId];
         _write(miner, registrationId, yamlUrl, yamlHash, feeAddress, minPriceUsdc, supportedIntents);
         LibMinerBondOps.rebond(miner, miner, 0, registrationId, supportedIntents.length);
     }
@@ -183,7 +187,8 @@ library LibMinerRegistryOps {
         bytes32 intentId = keccak256(abi.encodePacked(miner, yamlHash, block.number));
 
         mapping(bytes32 => uint256) storage byIntentId = LibMinerIndex.layout().byIntentId;
-        delete byIntentId[ds.minerRecords[id].intentId]; // the record's previous key, if any
+        bytes32 prevKey = ds.minerRecords[id].intentId;
+        if (byIntentId[prevKey] == id) delete byIntentId[prevKey]; // another id may hold the key now (Talha #527)
         require(byIntentId[intentId] == 0, "MinerRegistryFacet: duplicate intentId");
         byIntentId[intentId] = id;
 
@@ -223,7 +228,8 @@ library LibMinerRegistryOps {
         require(record.active, "MinerRegistryFacet: already deregistered");
 
         record.active = false;
-        delete LibMinerIndex.layout().byIntentId[record.intentId];
+        mapping(bytes32 => uint256) storage byIntentId = LibMinerIndex.layout().byIntentId;
+        if (byIntentId[record.intentId] == registrationId) delete byIntentId[record.intentId];
         DiamondStorage.getStorage().deregisteredIds.push(registrationId);
 
         emit MinerDeregistered(registrationId, miner);

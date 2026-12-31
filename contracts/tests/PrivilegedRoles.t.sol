@@ -48,7 +48,7 @@ abstract contract OwnerCallList is Test {
         string[] memory names = new string[](0);
         uint8[] memory kinds = new uint8[](0);
         uint256[4] memory tiers;
-        c = new Call[](61);
+        c = new Call[](62);
         uint256 i;
         c[i++] = Call("setEntryFees", abi.encodeCall(AdminFacet.setEntryFees, (new address[](0), new uint256[](0))));
         c[i++] = Call("setStartChain", abi.encodeCall(AdminFacet.setStartChain, ("x")));
@@ -103,6 +103,7 @@ abstract contract OwnerCallList is Test {
         c[i++] = Call("removePrefix", abi.encodeCall(MinerRegistryFacet.removePrefix, ("FX")));
         c[i++] = Call("setIntentKinds", abi.encodeCall(MinerRegistryFacet.setIntentKinds, (names, kinds)));
         c[i++] = Call("removeIntent", abi.encodeCall(MinerRegistryFacet.removeIntent, ("FX_NOW_X")));
+        c[i++] = Call("disableRegistrationApprovals", abi.encodeCall(MinerRegistryFacet.disableRegistrationApprovals, ()));
         c[i++] = Call("setRegistrationApprover", abi.encodeCall(MinerRegistryFacet.setRegistrationApprover, (stranger)));
         c[i++] = Call("setDemandTiers", abi.encodeCall(PricingFacet.setDemandTiers, (tiers, tiers)));
         c[i++] = Call("setVolumeOracle", abi.encodeCall(PricingFacet.setVolumeOracle, (stranger)));

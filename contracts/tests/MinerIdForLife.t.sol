@@ -303,6 +303,27 @@ contract MinerIdForLifeTest is FlywheelFixture {
         assertTrue(_active(id));
     }
 
+    // Talha 30 Dec #527: an old id's re-registration must not drop another id's lookup.
+    function test_reregister_keepsAnotherIdsIntentLookup() public {
+        bytes32 h = bytes32(uint256(7));
+        vm.startPrank(a);
+        uint256 id1 = MinerRegistryFacet(diamond).registerMiner("ipfs://m", h, a, 10_000, _intents(1));
+        MinerRegistryFacet(diamond).deregisterMiner(id1);
+        uint256 id2 = MinerRegistryFacet(diamond).registerMiner("ipfs://m", h, a, 10_000, _intents(1));
+        vm.stopPrank();
+        bytes32 key = keccak256(abi.encodePacked(a, h, block.number));
+        vm.roll(block.number + 1);
+        _rereg(a, id1, 1);
+        bytes4[] memory sel = new bytes4[](1);
+        sel[0] = IntentRegistryFacet.getEntitiesForIntent.selector;
+        IDiamondCut.FacetCut[] memory cut = new IDiamondCut.FacetCut[](1);
+        cut[0] = IDiamondCut.FacetCut(address(new IntentRegistryFacet()), IDiamondCut.FacetCutAction.Add, sel);
+        IDiamondCut(diamond).diamondCut(cut, address(0), "");
+        (uint256[] memory ids,) = IntentRegistryFacet(diamond).getEntitiesForIntent(key);
+        assertEq(ids.length, 1);
+        assertEq(ids[0], id2);
+    }
+
     function test_reregister_onlyTheOwnerOfAnEndedId() public {
         uint256 id = _reg(a, 1);
         vm.prank(a);
